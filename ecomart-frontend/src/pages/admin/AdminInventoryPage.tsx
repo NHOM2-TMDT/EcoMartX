@@ -14,7 +14,7 @@ import {
 import { inventoryApi } from '../../services/inventoryApi';
 import { useToast } from '../../context/ToastContext';
 import { InventoryItem, CustomAxiosError } from '../../types';
-import Pagination from '../../components/common/Pagination';
+import Pagination from '../../components/ui/Pagination';
 
 const formatCurrency = (amount?: number): string =>
   new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount || 0);

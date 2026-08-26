@@ -1,7 +1,7 @@
 import React from 'react';
 import { Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from '../providers/AuthProvider';
-import Spinner from '../components/common/Spinner';
+import Spinner from '../components/ui/Spinner';
 
 interface ProtectedRouteProps {
   allowedRoles?: Array<'CUSTOMER' | 'ADMIN'>;

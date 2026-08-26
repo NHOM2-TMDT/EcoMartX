@@ -37,32 +37,43 @@ EcoMart/
 │   │   ├── specification/           # JPA Specification — lọc/truy vấn động và phân trang
 │   │   └── util/                    # Lớp tiện ích (mapper, sinh dữ liệu…)
 │   ├── src/main/resources/          # Cấu hình application.yml, asset tĩnh, template email
-│   └── src/test/                    # Test đơn vị & tích hợp (controller, repository, service, util)
+│   ├── src/test/                    # Test đơn vị & tích hợp (controller, repository, service, util)
+│   ├── Dockerfile                   # Build image backend (multi-stage: Maven → JRE 17)
+│   ├── .env.example                 # Mẫu biến môi trường (copy thành .env để dùng)
+│   └── pom.xml                      # Khai báo dependencies Maven
 ├── ecomart-database/                # Schema DDL SQL, mỗi engine database một thư mục
 │   ├── postgresql/                  # Script schema PostgreSQL 15+ (engine mặc định docker-compose)
 │   └── sqlserver/                   # Script schema SQL Server 2019+ (phương án thay thế cho team)
-└── ecomart-frontend/                # Frontend SPA (React 18 + Vite + TypeScript + TailwindCSS)
-    ├── public/                      # Tài nguyên tĩnh phục vụ trực tiếp (favicon.svg…)
-    └── src/
-        ├── assets/                  # Tài nguyên tĩnh của app
-        │   ├── css/index.css        # CSS duy nhất (import các layer Tailwind)
-        │   ├── images/              # Hình ảnh dự án (logo, banner, eco-badge…)
-        │   └── fonts/               # Font chữ hệ thống
-        ├── components/              # Component UI tái sử dụng, nhóm theo domain nghiệp vụ
-        │   ├── address/ auth/ brand/
-        │   ├── category/ certification/ payment/ product/     # → component theo tính năng
-        │   ├── layout/              # Thành phần bố cục trang (header, footer, điều hướng)
-        │   └── ui/                  # Nền tảng UI gốc (Button, Input, Modal, Toast, Badge…)
-        ├── context/                 # React Context quản lý state: CartContext, ToastContext
-        ├── hooks/                   # Custom hook — lấy dữ liệu public (thương hiệu, danh mục…)
-        ├── lib/                     # Thiết lập client lõi: instance Axios + interceptor
-        ├── pages/                   # Component cấp route (màn hình phía khách hàng)
-        │   └── admin/               # Trang dashboard quản trị (sản phẩm, đơn hàng, báo cáo…)
-        ├── providers/               # AuthProvider — state xác thực toàn cục (useReducer + Context)
-        ├── routes/                  # Định nghĩa router (AppRoutes) & chặn route (ProtectedRoute)
-        ├── services/                # Module gọi API — mỗi file phụ trách một tài nguyên backend
-        ├── types/                   # Định nghĩa type/interface TypeScript dùng chung
-        └── utils/                   # Tiện ích: hằng số, hàm format (tiền tệ, ngày tháng…)
+├── ecomart-frontend/                # Frontend SPA (React 18 + Vite + TypeScript + TailwindCSS)
+│   ├── index.html                   # HTML khung gốc duy nhất, nạp React App vào #root
+│   ├── package.json · vite.config.ts · tailwind.config.js   # Cấu hình dependencies & build
+│   ├── Dockerfile · nginx.conf · vercel.json                # Đóng gói Docker & deploy Vercel
+│   ├── README.md                    # Mô tả chi tiết từng file/thư mục của frontend
+│   ├── public/                      # Tài nguyên tĩnh phục vụ trực tiếp (favicon.svg…)
+│   └── src/
+│       ├── assets/                  # Tài nguyên tĩnh của app
+│       │   ├── css/index.css        # CSS duy nhất (import các layer Tailwind)
+│       │   ├── images/              # Hình ảnh dự án (logo, banner, eco-badge…)
+│       │   └── fonts/               # Font chữ hệ thống
+│       ├── components/              # Component UI tái sử dụng, nhóm theo domain nghiệp vụ
+│       │   ├── address/ auth/ brand/
+│       │   ├── category/ certification/ payment/ product/     # → component theo tính năng
+│       │   ├── layout/              # Thành phần bố cục trang (header, footer, điều hướng)
+│       │   └── ui/                  # Nền tảng UI gốc (Button, Input, Modal, Toast, Badge…)
+│       ├── context/                 # React Context quản lý state: CartContext, ToastContext
+│       ├── hooks/                   # Custom hook — lấy dữ liệu public (thương hiệu, danh mục…)
+│       ├── lib/                     # Thiết lập client lõi: instance Axios + interceptor
+│       ├── pages/                   # Component cấp route (màn hình phía khách hàng)
+│       │   └── admin/               # Trang dashboard quản trị (sản phẩm, đơn hàng, báo cáo…)
+│       ├── providers/               # AuthProvider — state xác thực toàn cục (useReducer + Context)
+│       ├── routes/                  # Định nghĩa router (AppRoutes) & chặn route (ProtectedRoute)
+│       ├── services/                # Module gọi API — mỗi file phụ trách một tài nguyên backend
+│       ├── types/                   # Định nghĩa type/interface TypeScript dùng chung
+│       └── utils/                   # Tiện ích: hằng số, hàm format (tiền tệ, ngày tháng…)
+├── docker-compose.yml               # Orchestration chạy local: postgres + backend + frontend/nginx
+├── render.yaml                      # Blueprint deploy backend lên Render
+├── .gitignore                       # Loại trừ .env, node_modules, build artifacts, IDE…
+└── README.md                        # Tài liệu bạn đang đọc
 ```
 
 ---

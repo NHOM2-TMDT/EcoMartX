@@ -42,13 +42,17 @@ EcoMart/
 │   ├── postgresql/                  # Script schema PostgreSQL 15+ (engine mặc định docker-compose)
 │   └── sqlserver/                   # Script schema SQL Server 2019+ (phương án thay thế cho team)
 └── ecomart-frontend/                # Frontend SPA (React 18 + Vite + TypeScript + TailwindCSS)
+    ├── public/                      # Tài nguyên tĩnh phục vụ trực tiếp (favicon.svg…)
     └── src/
+        ├── assets/                  # Tài nguyên tĩnh của app
+        │   ├── css/index.css        # CSS duy nhất (import các layer Tailwind)
+        │   ├── images/              # Hình ảnh dự án (logo, banner, eco-badge…)
+        │   └── fonts/               # Font chữ hệ thống
         ├── components/              # Component UI tái sử dụng, nhóm theo domain nghiệp vụ
         │   ├── address/ auth/ brand/
         │   ├── category/ certification/ payment/ product/     # → component theo tính năng
-        │   ├── common/              # Component dùng chung cho nhiều trang
         │   ├── layout/              # Thành phần bố cục trang (header, footer, điều hướng)
-        │   └── ui/                  # Nền tảng UI cơ bản (toast container, element gốc)
+        │   └── ui/                  # Nền tảng UI gốc (Button, Input, Modal, Toast, Badge…)
         ├── context/                 # React Context quản lý state: CartContext, ToastContext
         ├── hooks/                   # Custom hook — lấy dữ liệu public (thương hiệu, danh mục…)
         ├── lib/                     # Thiết lập client lõi: instance Axios + interceptor
@@ -81,14 +85,72 @@ EcoMart/
 
 ### Với Docker Compose (khuyến nghị)
 
-```bash
-# Copy file cấu hình môi trường
-cp ecomart-backend/.env.example ecomart-backend/.env
-# Chỉnh sửa .env: DB credentials, JWT_SECRET, RESEND_API_KEY, VNPAY/SEPAY configs
+**Yêu cầu**: [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Windows/macOS) hoặc Docker Engine + Compose plugin (Linux). Kiểm tra nhanh:
 
-# Khởi động toàn bộ stack
-docker compose up -d
+```bash
+docker --version
+docker compose version
 ```
+
+#### Bước 1 — Tạo file cấu hình môi trường
+
+```bash
+# Từ thư mục gốc repo
+cp ecomart-backend/.env.example ecomart-backend/.env
+```
+
+Mở `ecomart-backend/.env` và chỉnh các giá trị quan trọng:
+
+- `APP_JWT_SECRET` — secret dài **≥ 32 ký tự** (bắt buộc đổi)
+- `RESEND_API_KEY` — key gửi email OTP
+- `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET`, `SEPAY_API_KEY` — thông tin cổng thanh toán sandbox
+
+> 💡 Không tạo `.env` vẫn chạy được nhờ giá trị mặc định trong `application.yml`, nhưng khuyến nghị luôn tạo để chủ động cấu hình.
+
+#### Bước 2 — Build images & dựng containers
+
+**Hiểu nhanh trước khi gõ lệnh:**
+
+- **Image** = bản đóng gói sẵn (app + môi trường chạy). Dự án có 3 image:
+  | Image | Nguồn | Bên trong |
+  |---|---|---|
+  | `postgres` | Tải sẵn từ Docker Hub (`postgres:16-alpine`) | Database PostgreSQL 16, không cần build |
+  | Backend | **Tự build** từ [`ecomart-backend/Dockerfile`](ecomart-backend/Dockerfile) | Maven biên dịch code Java → file `app.jar` → đóng vào image JRE 17 gọn nhẹ |
+  | Frontend | **Tự build** từ [`ecomart-frontend/Dockerfile`](ecomart-frontend/Dockerfile) | `npm ci` + `npm run build` ra bộ file tĩnh → đặt vào Nginx để serve |
+- **Container** = thể hiện đang chạy của image. Compose sẽ tạo 3 container tên lần lượt: `ecomart-postgres`, `ecomart-backend`, `ecomart-frontend`.
+
+**Một lệnh duy nhất để build image + tạo container + chạy tất cả:**
+
+```bash
+docker compose up -d --build
+```
+
+Lệnh này lần lượt làm các việc sau:
+
+1. Đọc cấu hình từ `docker-compose.yml` ở thư mục gốc repo.
+2. Build image backend từ thư mục `./ecomart-backend` (theo Dockerfile của nó).
+3. Build image frontend từ thư mục `./ecomart-frontend`.
+4. Tạo network nội bộ `ecomart-network` để 3 container gọi nhau theo tên service.
+5. Chạy container `ecomart-postgres` trước, chờ healthcheck `pg_isready` báo khỏe.
+6. Chạy `ecomart-backend` kết nối vào DB, mở port `8081` ra máy bạn.
+7. Chạy `ecomart-frontend` (Nginx), mở port `3000`.
+
+> ⏳ Lần build đầu hơi lâu (Maven tải dependencies + `npm ci`) — các lần sau nhanh hơn nhiều nhờ layer cache. Muốn theo dõi từng bước thì bỏ cờ `-d`: `docker compose up --build`.
+
+**Muốn build riêng từng image (không chạy container):**
+
+```bash
+docker compose build backend     # chỉ build image backend
+docker compose build frontend    # chỉ build image frontend
+```
+
+**Muốn dựng/chạy riêng một container** (ví dụ chỉ cần DB để code backend local):
+
+```bash
+docker compose up -d postgres    # chỉ tạo + chạy container postgres
+```
+
+Kiểm tra trạng thái bằng `docker compose ps` — cả 3 service phải ở trạng thái `running`/`healthy`. Xem image đã build xong: `docker images | findstr ecomart` (Windows) hoặc `| grep ecomart` (macOS/Linux).
 
 | Service | Port | URL |
 |---|---|---|
@@ -97,6 +159,35 @@ docker compose up -d
 | PostgreSQL | 5432 | localhost:5432 |
 | Swagger UI | 8081 | http://localhost:8081/swagger-ui.html |
 | OpenAPI Docs | 8081 | http://localhost:8081/v3/api-docs |
+
+#### Bước 3 — Lệnh hữu ích hằng ngày
+
+```bash
+docker compose logs -f backend            # Xem log backend liên tục (Ctrl+C để thoát)
+docker compose ps                          # Trạng thái các container
+docker compose restart backend             # Restart một service
+docker compose up -d --build backend      # Rebuild + chạy lại sau khi sửa code
+docker compose exec postgres psql -U postgres -d ecomart_db   # Vào shell PostgreSQL
+```
+
+#### Dừng & dọn dẹp
+
+```bash
+docker compose down        # Dừng mọi service, GIỮ nguyên dữ liệu trong volume
+docker compose down -v     # ⚠️ Xóa cả volume — MẤT TOÀN BỘ dữ liệu database
+```
+
+#### Lỗi thường gặp
+
+| Hiện tượng | Cách xử lý |
+|---|---|
+| Port `8081`/`3000`/`5432` đã bị chiếm | Đổi mapping port bên trái trong `docker-compose.yml` |
+| Backend crash, không kết nối được DB | `docker compose ps` xem `postgres` đã `healthy` chưa; xem thêm `docker compose logs backend` |
+| Sửa code nhưng không thấy thay đổi | Image cũ vẫn đang chạy — phải rebuild: `docker compose up -d --build <service>` |
+| Swagger trả 404 ngay sau khi up | Backend chưa khởi động xong (~30–45s đầu), đợi rồi refresh |
+| Muốn xóa sạch data, chạy lại từ đầu | `docker compose down -v && docker compose up -d --build` |
+
+Chi tiết chuyên sâu hơn về Docker của backend: [`ecomart-backend/docs/DOCKER.md`](ecomart-backend/docs/DOCKER.md).
 
 ### Khởi động thủ công
 

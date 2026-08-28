@@ -80,15 +80,15 @@ EcoMart/
 
 ## 🚀 Tech Stack
 
-| Layer | Công nghệ |
-|---|---|
-| **Backend** | Java 17, Spring Boot 3.3.x, Spring Security 6 (Stateless JWT), Spring Data JPA, Hibernate |
-| **Database** | PostgreSQL 15 (mặc định docker-compose, port 5432) |
-| **Frontend** | React 18, Vite, TypeScript, TailwindCSS, React Router v6, Axios |
-| **State Management** | React Context API (`AuthContext`, `CartContext`, `ToastContext`) |
-| **Email** | Resend API (OTP xác thực email & đặt lại mật khẩu) |
-| **Thanh toán** | COD, VNPay Sandbox (HMAC-SHA512 IPN), SePay VietQR Napas 247 (Webhook) |
-| **Container** | Docker Compose (postgres + backend + frontend/nginx) |
+| Layer                | Công nghệ                                                                                 |
+| -------------------- | ----------------------------------------------------------------------------------------- |
+| **Backend**          | Java 17, Spring Boot 3.3.x, Spring Security 6 (Stateless JWT), Spring Data JPA, Hibernate |
+| **Database**         | PostgreSQL 15 (mặc định docker-compose, port 5432)                                        |
+| **Frontend**         | React 18, Vite, TypeScript, TailwindCSS, React Router v6, Axios                           |
+| **State Management** | React Context API (`AuthContext`, `CartContext`, `ToastContext`)                          |
+| **Email**            | Resend API (OTP xác thực email & đặt lại mật khẩu)                                        |
+| **Thanh toán**       | COD, VNPay Sandbox (HMAC-SHA512 IPN), SePay VietQR Napas 247 (Webhook)                    |
+| **Container**        | Docker Compose (postgres + backend + frontend/nginx)                                      |
 
 ---
 
@@ -103,20 +103,12 @@ docker --version
 docker compose version
 ```
 
-#### Bước 1 — Tạo file cấu hình môi trường
+#### Bước 1 — Tạo file cấu hình môi trường (.env)
 
-```bash
-# Từ thư mục gốc repo
-cp ecomart-backend/.env.example ecomart-backend/.env
-```
+Thêm các file `.env` vào thư mục `ecomart-backend` và `ecomart-frontend`:
 
-Mở `ecomart-backend/.env` và chỉnh các giá trị quan trọng:
-
-- `APP_JWT_SECRET` — secret dài **≥ 32 ký tự** (bắt buộc đổi)
-- `RESEND_API_KEY` — key gửi email OTP
-- `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET`, `SEPAY_API_KEY` — thông tin cổng thanh toán sandbox
-
-> 💡 Không tạo `.env` vẫn chạy được nhờ giá trị mặc định trong `application.yml`, nhưng khuyến nghị luôn tạo để chủ động cấu hình.
+- **Backend**: Thêm file `ecomart-backend/.env`
+- **Frontend**: Thêm file `ecomart-frontend/.env`
 
 #### Bước 2 — Build images & dựng containers
 
@@ -163,15 +155,21 @@ docker compose up -d postgres    # chỉ tạo + chạy container postgres
 
 Kiểm tra trạng thái bằng `docker compose ps` — cả 3 service phải ở trạng thái `running`/`healthy`. Xem image đã build xong: `docker images | findstr ecomart` (Windows) hoặc `| grep ecomart` (macOS/Linux).
 
-| Service | Port | URL |
-|---|---|---|
-| Backend (Spring Boot) | 8081 | http://localhost:8081 |
-| Frontend (React/Nginx) | 3000 | http://localhost:3000 |
-| PostgreSQL | 5432 | localhost:5432 |
-| Swagger UI | 8081 | http://localhost:8081/swagger-ui.html |
-| OpenAPI Docs | 8081 | http://localhost:8081/v3/api-docs |
+#### Bước 3 — Chạy hằng ngày & Đường dẫn truy cập
 
-#### Bước 3 — Lệnh hữu ích hằng ngày
+Sau lần khởi tạo đầu tiên, mỗi lần mở máy muốn chạy dự án bạn **chỉ cần mở Docker Desktop và cho chạy các container** (hoặc gõ `docker compose up -d`), sau đó truy cập các đường dẫn:
+
+| Service                | Port | URL                                   |
+| ---------------------- | ---- | ------------------------------------- |
+| Backend (Spring Boot)  | 8081 | http://localhost:8081                 |
+| Frontend (React/Nginx) | 3000 | http://localhost:3000                 |
+| PostgreSQL             | 5432 | localhost:5432                        |
+| Swagger UI             | 8081 | http://localhost:8081/swagger-ui.html |
+| OpenAPI Docs           | 8081 | http://localhost:8081/v3/api-docs     |
+
+> ⚠️ **Lưu ý:** KHÔNG truy cập `http://localhost:8081/` (vì backend là REST API bảo mật JWT, đường dẫn gốc sẽ bị Spring Security chặn lỗi `403 Forbidden`).
+
+#### Bước 4 — Lệnh hữu ích hằng ngày
 
 ```bash
 docker compose logs -f backend            # Xem log backend liên tục (Ctrl+C để thoát)
@@ -190,13 +188,13 @@ docker compose down -v     # ⚠️ Xóa cả volume — MẤT TOÀN BỘ dữ l
 
 #### Lỗi thường gặp
 
-| Hiện tượng | Cách xử lý |
-|---|---|
-| Port `8081`/`3000`/`5432` đã bị chiếm | Đổi mapping port bên trái trong `docker-compose.yml` |
-| Backend crash, không kết nối được DB | `docker compose ps` xem `postgres` đã `healthy` chưa; xem thêm `docker compose logs backend` |
-| Sửa code nhưng không thấy thay đổi | Image cũ vẫn đang chạy — phải rebuild: `docker compose up -d --build <service>` |
-| Swagger trả 404 ngay sau khi up | Backend chưa khởi động xong (~30–45s đầu), đợi rồi refresh |
-| Muốn xóa sạch data, chạy lại từ đầu | `docker compose down -v && docker compose up -d --build` |
+| Hiện tượng                            | Cách xử lý                                                                                   |
+| ------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Port `8081`/`3000`/`5432` đã bị chiếm | Đổi mapping port bên trái trong `docker-compose.yml`                                         |
+| Backend crash, không kết nối được DB  | `docker compose ps` xem `postgres` đã `healthy` chưa; xem thêm `docker compose logs backend` |
+| Sửa code nhưng không thấy thay đổi    | Image cũ vẫn đang chạy — phải rebuild: `docker compose up -d --build <service>`              |
+| Swagger trả 404 ngay sau khi up       | Backend chưa khởi động xong (~30–45s đầu), đợi rồi refresh                                   |
+| Muốn xóa sạch data, chạy lại từ đầu   | `docker compose down -v && docker compose up -d --build`                                     |
 
 Chi tiết chuyên sâu hơn về Docker của backend: [`ecomart-backend/docs/DOCKER.md`](ecomart-backend/docs/DOCKER.md).
 
@@ -286,13 +284,11 @@ GitHub repo
 3. **Cấu hình database — chọn 1 trong 2:**
 
    **Option A — Render PostgreSQL (nhanh nhất, cùng dashboard)**
-
    - **New → PostgreSQL** (region `Singapore` cho độ trễ thấp tại VN).
    - Mở tab **Connections** → copy **External Database URL**, dạng `postgresql://user:password@host/dbname`.
    - ⚠️ Free tier chỉ sống **30 ngày** rồi bị xóa.
 
    **Option B — [Neon](https://neon.tech) (khuyên dùng nếu muốn free lâu dài)**
-
    - Tạo project → copy **Pooled connection** string, dạng:
      `postgresql://user:password@ep-xxx-pooler.region.aws.neon.tech/dbname?sslmode=require`
    - Free tier **không hết hạn** (0.5 GB storage), compute autosuspend sau ~5 phút idle nhưng cold start chỉ ~1s.
@@ -300,18 +296,18 @@ GitHub repo
 
    Convert connection string sang định dạng JDBC và điền vào biến môi trường của backend service:
 
-   | Biến | Option A (Render) | Option B (Neon) |
-   |---|---|---|
-   | `SPRING_DATASOURCE_URL` | `jdbc:postgresql://host/dbname` | `jdbc:postgresql://ep-xxx-pooler...neon.tech/dbname?sslmode=require` |
-   | `SPRING_DATASOURCE_USERNAME` | `user` | `user` |
-   | `SPRING_DATASOURCE_PASSWORD` | `password` | `password` |
+   | Biến                         | Option A (Render)               | Option B (Neon)                                                      |
+   | ---------------------------- | ------------------------------- | -------------------------------------------------------------------- |
+   | `SPRING_DATASOURCE_URL`      | `jdbc:postgresql://host/dbname` | `jdbc:postgresql://ep-xxx-pooler...neon.tech/dbname?sslmode=require` |
+   | `SPRING_DATASOURCE_USERNAME` | `user`                          | `user`                                                               |
+   | `SPRING_DATASOURCE_PASSWORD` | `password`                      | `password`                                                           |
 
    > 💡 Với Neon: nếu gặp lỗi prepared statement qua endpoint `-pooler` (PgBouncer transaction mode), thêm `&prepareThreshold=0` vào URL, hoặc dùng endpoint direct (bỏ `-pooler`) — đánh đổi là không tận dụng pooling của Neon.
 
 4. Điền nốt biến CORS cho backend service:
 
-   | Biến | Giá trị |
-   |---|---|
+   | Biến                               | Giá trị                            |
+   | ---------------------------------- | ---------------------------------- |
    | `APP_CORS_ALLOWED_ORIGIN_PATTERNS` | `https://<ten-project>.vercel.app` |
 
 5. `APP_JWT_SECRET` được **tự sinh ngẫu nhiên** lần deploy đầu (`generateValue` trong render.yaml) — không cần điền.
@@ -327,8 +323,8 @@ GitHub repo
    - Framework Preset: **Vite** (tự detect qua [`vercel.json`](ecomart-frontend/vercel.json))
 3. Thêm biến môi trường trước khi deploy:
 
-   | Biến | Giá trị |
-   |---|---|
+   | Biến                | Giá trị                                       |
+   | ------------------- | --------------------------------------------- |
    | `VITE_API_BASE_URL` | `https://ecomart-backend.onrender.com/api/v1` |
 
 4. Deploy → nhận domain `https://<ten-project>.vercel.app`.
@@ -340,9 +336,9 @@ GitHub repo
 
 ## 🔐 Tài khoản mặc định (Seed Data)
 
-| Vai trò | Email | Mật khẩu |
-|---|---|---|
-| Admin | `admin@ecomart.com` | Admin123! |
+| Vai trò | Email               | Mật khẩu  |
+| ------- | ------------------- | --------- |
+| Admin   | `admin@ecomart.com` | Admin123! |
 
 ---
 
@@ -356,12 +352,12 @@ GitHub repo
 
 ## 📚 Tài liệu
 
-| File | Nội dung |
-|---|---|
-| [01_Business_Analysis](docs/01_EcoMart_Business_Analysis.md) | Actor, FR/NFR, Use Case, User Story, Business Rules, Entity, Module, Screen List |
-| [02_Diagrams](docs/02_EcoMart_Diagrams.md) | Use Case Diagram, Activity Diagrams (Đăng ký OTP, Mua hàng, Đơn hàng, Thanh toán VNPay/SePay) |
-| [03_ERD](docs/03_EcoMart_ERD.md) | Entity Relationship Diagram, Data Dictionary (21 bảng) |
-| [04_Database_Design](docs/04_EcoMart_database_design.md) | DDL file locations, naming conventions, transaction rules |
-| [05_API_Specification](docs/05_EcoMart_API_Specification.md) | REST API contracts đầy đủ (Auth OTP, Customer, Admin, Payment Webhooks, 12 Reports) |
-| [06_Wireframe_Specification](docs/06_EcoMart_Wireframe_Specification.md) | UX/UI wireframe và hành vi màn hình |
-| [07_Frontend_Module_Checklist](docs/07_EcoMart_Frontend_Module_Checklist.md) | Checklist triển khai Frontend theo module |
+| File                                                                         | Nội dung                                                                                      |
+| ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| [01_Business_Analysis](docs/01_EcoMart_Business_Analysis.md)                 | Actor, FR/NFR, Use Case, User Story, Business Rules, Entity, Module, Screen List              |
+| [02_Diagrams](docs/02_EcoMart_Diagrams.md)                                   | Use Case Diagram, Activity Diagrams (Đăng ký OTP, Mua hàng, Đơn hàng, Thanh toán VNPay/SePay) |
+| [03_ERD](docs/03_EcoMart_ERD.md)                                             | Entity Relationship Diagram, Data Dictionary (21 bảng)                                        |
+| [04_Database_Design](docs/04_EcoMart_database_design.md)                     | DDL file locations, naming conventions, transaction rules                                     |
+| [05_API_Specification](docs/05_EcoMart_API_Specification.md)                 | REST API contracts đầy đủ (Auth OTP, Customer, Admin, Payment Webhooks, 12 Reports)           |
+| [06_Wireframe_Specification](docs/06_EcoMart_Wireframe_Specification.md)     | UX/UI wireframe và hành vi màn hình                                                           |
+| [07_Frontend_Module_Checklist](docs/07_EcoMart_Frontend_Module_Checklist.md) | Checklist triển khai Frontend theo module                                                     |

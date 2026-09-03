@@ -53,7 +53,7 @@ export const AppRoutes: React.FC = () => {
         <Route path="/payment/vnpay/mock" element={<VNPayMockPage />} />
 
         {/* Customer Protected Routes */}
-        <Route element={<ProtectedRoute allowedRoles={['CUSTOMER', 'ADMIN']} />}>
+        <Route element={<ProtectedRoute allowedRoles={['CUSTOMER', 'MANAGER', 'ADMIN']} />}>
           <Route path="/checkout" element={<CheckoutPage />} />
           <Route path="/orders" element={<OrderHistoryPage />} />
           <Route path="/orders/:id" element={<OrderDetailPage />} />
@@ -63,8 +63,8 @@ export const AppRoutes: React.FC = () => {
         <Route path="*" element={<NotFoundPage />} />
       </Route>
 
-      {/* Admin Protected Routes with Admin Layout */}
-      <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
+      {/* Admin & Manager Protected Routes with Admin Layout */}
+      <Route element={<ProtectedRoute allowedRoles={['ADMIN', 'MANAGER']} />}>
         <Route element={<AdminLayout />}>
           <Route path="/admin" element={<AdminDashboardPage />} />
           <Route path="/admin/categories" element={<AdminCategoryPage />} />
@@ -75,9 +75,13 @@ export const AppRoutes: React.FC = () => {
           <Route path="/admin/orders" element={<AdminOrderPage />} />
           <Route path="/admin/orders/:id" element={<AdminOrderDetailPage />} />
           <Route path="/admin/reviews" element={<AdminReviewPage />} />
-          <Route path="/admin/users" element={<AdminUserPage />} />
           <Route path="/admin/content" element={<AdminContentPage />} />
-          <Route path="/admin/settings" element={<AdminSettingsPage />} />
+
+          {/* Admin Only System Routes */}
+          <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
+            <Route path="/admin/users" element={<AdminUserPage />} />
+            <Route path="/admin/settings" element={<AdminSettingsPage />} />
+          </Route>
         </Route>
       </Route>
     </Routes>

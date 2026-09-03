@@ -27,8 +27,11 @@ public class CorsConfig {
         // Local development luôn được phép; thêm origin production từ biến môi trường nếu có.
         List<String> originPatterns = new ArrayList<>(List.of(
                 "http://localhost:*",
+                "https://localhost:*",
                 "http://127.0.0.1:*",
-                "http://0.0.0.0:*"
+                "https://127.0.0.1:*",
+                "http://0.0.0.0:*",
+                "https://0.0.0.0:*"
         ));
         Arrays.stream(extraAllowedOriginPatterns.split(","))
                 .map(String::trim)

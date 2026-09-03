@@ -9,7 +9,7 @@ CREATE TABLE ecomart.roles (
     role_id SMALLINT IDENTITY(1,1) NOT NULL CONSTRAINT PK_roles PRIMARY KEY,
     role_name VARCHAR(20) NOT NULL CONSTRAINT UQ_roles_role_name UNIQUE,
     description NVARCHAR(255) NULL,
-    CONSTRAINT CK_roles_role_name CHECK (role_name IN ('CUSTOMER', 'ADMIN'))
+    CONSTRAINT CK_roles_role_name CHECK (role_name IN ('CUSTOMER', 'MANAGER', 'ADMIN'))
 );
 GO
 
@@ -392,6 +392,7 @@ GO
 INSERT INTO ecomart.roles (role_name, description)
 VALUES
     ('CUSTOMER', N'Khách hàng mua sản phẩm'),
+    ('MANAGER', N'Quản lý vận hành và kinh doanh'),
     ('ADMIN', N'Quản trị viên hệ thống');
 GO
 

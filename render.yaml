@@ -33,11 +33,11 @@ services:
       # ── Bảo mật: secret tự sinh ngẫu nhiên lần đầu deploy ──
       - key: APP_JWT_SECRET
         generateValue: true
-      # ── Email OTP (Resend) ──
-      - key: RESEND_API_KEY
+      # ── Gmail SMTP ──
+      - key: MAIL_USERNAME
         sync: false
-      - key: RESEND_FROM_EMAIL
-        value: EcoMart <onboarding@resend.dev>
+      - key: MAIL_PASSWORD
+        sync: false
       # ── Thanh toán: dùng default sandbox trong application.yml,
       #    thêm VNPAY_*/SEPAY_* tại dashboard nếu cần override ──
 

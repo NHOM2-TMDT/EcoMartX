@@ -375,13 +375,13 @@ export const Header: React.FC = () => {
             Liên hệ
           </Link>
 
-          {isAdmin && (
+          {(isAdmin || user?.role === 'MANAGER') && (
             <Link
               to="/admin"
               className="inline-flex items-center gap-1 text-amber-600 font-bold hover:text-amber-700 bg-amber-50 px-2.5 py-1 rounded-lg transition-colors text-xs"
             >
               <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Admin Portal</span>
+              <span>{isAdmin ? 'Admin Portal' : 'Manager Portal'}</span>
             </Link>
           )}
         </nav>

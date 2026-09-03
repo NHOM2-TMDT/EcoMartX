@@ -92,6 +92,29 @@ EcoMart/
 
 ---
 
+## 👥 Vai trò & Phân quyền Nghiệp vụ (Roles & Permissions)
+
+Hệ thống được thiết kế và phân định rạch ròi giữa các vai trò nhằm phản ánh đúng mô hình vận hành thực tế của một sàn thương mại điện tử sinh thái:
+
+### 1. 👤 Khách hàng (Customer)
+* **Khám phá & Trải nghiệm:** Tìm kiếm sản phẩm xanh, lọc đa chiều theo danh mục, thương hiệu, chứng nhận sinh thái và chỉ số **Eco-Score (1-5 sao)**.
+* **Giỏ hàng & Đặt hàng:** Quản lý giỏ hàng trực tuyến, thanh toán đa phương thức qua **COD**, **VNPay Sandbox**, và **SePay VietQR Napas 247**.
+* **Hồ sơ & Hậu mãi:** Quản lý sổ địa chỉ nhận hàng, theo dõi hành trình đơn hàng, hủy đơn khi chưa duyệt (`PENDING`), đánh giá sao và nhận xét về sản phẩm đã mua.
+
+### 2. 🧑‍💼 Quản lý Vận hành & Kinh doanh (Manager)
+* **Quản lý Hàng hóa xanh:** Toàn quyền thêm/sửa/xóa sản phẩm, thẩm định chỉ số **Eco-Score**, gắn nhãn chứng nhận sinh thái (FSC, Organic...), quản lý cây danh mục và thương hiệu đối tác.
+* **Vận hành Kho & Tồn hàng:** Theo dõi số lượng tồn kho thời gian thực, nhập kho bổ sung hàng loạt, tiếp nhận và xử lý cảnh báo sắp hết hàng (`Low Stock`) và hết hàng (`Out of Stock`).
+* **Xử lý Đơn hàng & Giao vận:** Tiếp nhận đơn hàng, duyệt đơn (`CONFIRMED`), chuyển giao shipper (`SHIPPING`), hoàn tất (`DELIVERED`) hoặc hủy đơn; đối soát trạng thái thanh toán (tiền mặt COD, chuyển khoản).
+* **Dịch vụ Khách hàng & Nội dung:** Kiểm duyệt và ẩn/hiện đánh giá của người mua; tiếp nhận và phản hồi thư liên hệ; cập nhật thông tin liên hệ cửa hàng (Hotline, Email CSKH, Địa chỉ, Google Maps); trực tiếp soạn thảo và biên tập các bài viết chính sách (Đổi trả, Bảo hành, Vận chuyển xanh, Giới thiệu sàn).
+* **Phân tích Kinh doanh:** Theo dõi 12 báo cáo chuyên sâu (Doanh thu theo thời gian, Top sản phẩm bán chạy, Tỷ trọng danh mục/thương hiệu, Cơ cấu thanh toán, Khách hàng VIP, và Tác động sinh thái Eco-Impact).
+
+### 3. 👨‍💻 Quản trị viên Hệ thống & Bảo mật (Admin)
+* **Quản trị Tài khoản & Phân quyền:** Quản lý danh sách người dùng toàn sàn; bổ nhiệm và cấp/thu hồi quyền `MANAGER` cho nhân sự; khóa/mở khóa tài khoản khi phát hiện gian lận hoặc vi phạm an ninh.
+* **Quản trị Cấu hình Kỹ thuật & Bảo mật (Secrets):** Thiết lập và quản lý các thông số kết nối bảo mật nhạy cảm: Cổng thanh toán **VNPay Sandbox** (TmnCode, HashSecret), Cổng chuyển khoản **SePay VietQR** (API Token, Webhook Secret), Dịch vụ gửi Email OTP **Resend API Key**, và OAuth2 Social Login (Google Client ID, Facebook App ID).
+* **Giám sát Nền tảng:** Giám sát trạng thái hoạt động (Healthcheck) của các dịch vụ, quản lý sao lưu dữ liệu (Database Backup) và bảo trì an toàn thông tin hệ thống.
+
+---
+
 ## 🚀 Hướng dẫn Khởi động Nhanh
 
 ### Với Docker Compose (khuyến nghị)
@@ -336,9 +359,11 @@ GitHub repo
 
 ## 🔐 Tài khoản mặc định (Seed Data)
 
-| Vai trò | Email               | Mật khẩu  |
-| ------- | ------------------- | --------- |
-| Admin   | `admin@ecomart.com` | Admin123! |
+| Vai trò | Email | Mật khẩu | Phạm vi trách nhiệm |
+| :--- | :--- | :--- | :--- |
+| **Admin** | `admin@ecomart.com` | `Admin123!` | Quản trị tài khoản, cấu hình thanh toán, API Keys & bảo mật hệ thống. |
+| **Manager** | `manager@ecomart.com` | `Manager123!` | Quản lý sản phẩm xanh, duyệt đơn hàng, kho bãi, nội dung & CSKH. |
+| **Customer** | `customer@ecomart.com` | `Customer123!` | Mua sắm, thanh toán, theo dõi đơn hàng & đánh giá sản phẩm. |
 
 ---
 

@@ -361,7 +361,7 @@ GitHub repo
 
 | Vai trò | Email | Mật khẩu | Phạm vi trách nhiệm |
 | :--- | :--- | :--- | :--- |
-| **Admin** | `admin@ecomart.com` | `Admin123!` | Quản trị tài khoản, cấu hình thanh toán, API Keys & bảo mật hệ thống. |
+| **Admin** | `admin@ecomart.com` | `Admin123!` | Quản trị tài khoản, cấu hình thanh toán, bảo mật hệ thống & ghi nhận log hệ thống. |
 | **Manager** | `manager@ecomart.com` | `Manager123!` | Quản lý sản phẩm xanh, duyệt đơn hàng, kho bãi, nội dung & CSKH. |
 | **Customer** | `customer@ecomart.com` | `Customer123!` | Mua sắm, thanh toán, theo dõi đơn hàng & đánh giá sản phẩm. |
 

@@ -42,6 +42,10 @@ services:
       SPRING_DATASOURCE_PASSWORD: postgrespassword
       APP_JWT_EXPIRATION_MS: 86400000
       APP_JWT_REFRESH_EXPIRATION_MS: 604800000
+      clientIdGoogle: ${clientIdGoogle}
+      clientIdFacebook: ${clientIdFacebook}
+      clientSecretGoogle: ${clientSecretGoogle}
+      clientSecretFacebook: ${clientSecretFacebook}
     depends_on:
       postgres:
         condition: service_healthy
@@ -58,7 +62,7 @@ services:
     container_name: ecomart-frontend
     restart: unless-stopped
     ports:
-      - '3000:80'
+      - '3000:443'
     depends_on:
       - backend
     networks:

@@ -22,7 +22,8 @@ Website hướng đến mô hình mua sắm trực tuyến: khách hàng tìm ki
 |---|---|
 | Guest | Xem trang chủ, danh mục, chi tiết sản phẩm; tìm kiếm và lọc sản phẩm (gồm lọc theo chứng nhận eco, điểm thân thiện môi trường); đăng ký, đăng nhập, quên mật khẩu; xem trang chính sách; gửi liên hệ/feedback. |
 | Customer | Quản lý hồ sơ, mật khẩu, địa chỉ giao hàng, giỏ hàng; đặt hàng và thanh toán COD hoặc online (VNPay/SePay); theo dõi, hủy đơn khi chưa xác nhận; xem lịch sử mua hàng; đánh giá sản phẩm đã mua; gửi liên hệ/feedback. |
-| Admin | Đăng nhập quản trị; xem dashboard; quản lý người dùng, danh mục, thương hiệu, chứng nhận, sản phẩm, tồn kho, đơn hàng, thanh toán, đánh giá, liên hệ khách hàng, nội dung trang chính sách, cấu hình cửa hàng; xem báo cáo doanh thu. |
+| Manager | Quản lý sản phẩm xanh, danh mục, thương hiệu, chứng nhận sinh thái; quản lý kho & tồn kho; xử lý đơn hàng & giao vận; kiểm duyệt đánh giá, phản hồi liên hệ; cập nhật thông tin cửa hàng (Hotline/Google Maps) và soạn thảo bài viết chính sách (đổi trả, bảo hành...); theo dõi 12 báo cáo doanh thu & tác động sinh thái. |
+| Admin | Quản trị tài khoản người dùng, bổ nhiệm & phân quyền Manager, khóa/mở tài khoản vi phạm; quản trị kết nối bí mật cổng thanh toán (VNPay, SePay), Resend Email OTP, Google/Facebook OAuth; giám sát sức khỏe hệ thống và an toàn dữ liệu. |
 
 ### 1.4. Ngoài phạm vi
 
@@ -40,7 +41,8 @@ Website hướng đến mô hình mua sắm trực tuyến: khách hàng tìm ki
 |---|---|
 | Khách vãng lai (Guest) | Tham khảo sản phẩm, tìm kiếm sản phẩm phù hợp và tạo tài khoản. |
 | Khách hàng (Customer) | Mua sản phẩm, quản lý thông tin nhận hàng, theo dõi đơn và đánh giá sản phẩm. |
-| Quản trị viên (Admin) | Cần công cụ quản lý dữ liệu sản phẩm, tồn kho, người dùng, đơn hàng và đánh giá. |
+| Quản lý vận hành (Manager) | Cần công cụ quản lý dữ liệu sản phẩm xanh, tồn kho, xử lý đơn hàng, nội dung chính sách, CSKH và theo dõi doanh thu. |
+| Quản trị viên (Admin) | Cần công cụ quản lý tài khoản, phân quyền, cấu hình cổng thanh toán và giám sát bảo mật hệ thống. |
 
 ### 1.6. Stakeholder
 
@@ -74,7 +76,8 @@ Website hướng đến mô hình mua sắm trực tuyến: khách hàng tìm ki
 |---|---|
 | Guest | Người truy cập website nhưng chưa đăng nhập. |
 | Customer | Người dùng đã đăng ký, đăng nhập và có quyền mua hàng. |
-| Admin | Người dùng có quyền quản trị hệ thống. |
+| Manager | Người dùng phụ trách quản lý hàng hóa sinh thái, kho bãi, xử lý đơn hàng, nội dung và kinh doanh. |
+| Admin | Người dùng có quyền quản trị kỹ thuật, tài khoản và an toàn hệ thống. |
 | Sản phẩm | Hàng hóa thân thiện với môi trường được đăng bán trên EcoMart. |
 | Danh mục | Nhóm phân loại sản phẩm, ví dụ: Đồ dùng nhà bếp, Túi vải, Mỹ phẩm hữu cơ. |
 | Thương hiệu | Đơn vị sản xuất hoặc nhãn hiệu của sản phẩm. |

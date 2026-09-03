@@ -209,7 +209,8 @@ export interface User {
   fullName: string;
   email: string;
   phoneNumber?: string;
-  role: 'CUSTOMER' | 'ADMIN';
+  avatarUrl?: string;
+  role: 'CUSTOMER' | 'MANAGER' | 'ADMIN';
   isEmailVerified: boolean;
   isActive: boolean;
   createdAt?: string;
@@ -224,6 +225,18 @@ export interface AuthResponse {
   tokenType: string;
   expiresIn: number;
   user: User;
+}
+
+export type AuthProvider = 'LOCAL' | 'GOOGLE' | 'FACEBOOK';
+
+export interface SocialLoginPayload {
+  provider: 'GOOGLE' | 'FACEBOOK';
+  token: string;
+}
+
+export interface SocialConfigResponse {
+  googleClientId?: string;
+  facebookAppId?: string;
 }
 
 /**

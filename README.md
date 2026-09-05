@@ -185,7 +185,7 @@ Sau lần khởi tạo đầu tiên, mỗi lần mở máy muốn chạy dự á
 | Service                | Port | URL                                   |
 | ---------------------- | ---- | ------------------------------------- |
 | Backend (Spring Boot)  | 8081 | http://localhost:8081                 |
-| Frontend (React/Nginx) | 3000 | http://localhost:3000                 |
+| Frontend (React/Nginx) | 3000 | https://localhost:3000 (self-signed)   |
 | PostgreSQL             | 5432 | localhost:5432                        |
 | Swagger UI             | 8081 | http://localhost:8081/swagger-ui.html |
 | OpenAPI Docs           | 8081 | http://localhost:8081/v3/api-docs     |
@@ -354,6 +354,30 @@ GitHub repo
 5. Quay lại bước 4 phần Render, đảm bảo `APP_CORS_ALLOWED_ORIGIN_PATTERNS` chứa đúng domain này (Render sẽ redeploy khi đổi env).
 
 > 💡 SPA routing đã xử lý sẵn trong `vercel.json` (rewrite mọi route về `index.html`). Lưu ý: giá trị `VITE_*` được **bake lúc build** — đổi biến môi trường trên Vercel sẽ trigger build lại tự động.
+
+> ⚠️ **Self-signed cert local:** khi `docker compose up` ở `https://localhost:3000`, browser cảnh báo "Not Secure" → **Advanced → Proceed to localhost** (chỉ dev; production dùng Vercel với cert thật). Nginx trong container vẫn lắng nghe cả port 80 lẫn 443 để có thể chạy HTTP nếu cần.
+
+#### 🔐 Cấu hình Google Cloud Console cho OAuth2
+
+`LoginPage.tsx` dùng redirect flow `response_type=token%20id_token` với `redirect_uri=${window.location.origin + '/login'}`. Cần whitelist trong **APIs & Services → Credentials → OAuth 2.0 Client IDs** của project Google.
+
+**Authorized JavaScript origins** (nơi browser gọi tới Google):
+
+```
+http://localhost:5173                       # Vite dev (npm run dev)
+https://localhost:3000                      # Docker local (HTTPS + self-signed)
+https://<ten-project>.vercel.app            # Vercel production
+```
+
+**Authorized redirect URIs** (Google redirect user về sau khi consent):
+
+```
+http://localhost:5173/login
+https://localhost:3000/login
+https://<ten-project>.vercel.app/login
+```
+
+> Đăng ký tạo OAuth client **Web application** (không phải Desktop / Mobile), enable **Google Identity Services API** ở Library, OAuth consent screen chọn External + scope `openid email profile`. Credentials cần khai lên backend (xem `render.yaml`/`ecomart-backend/.env.example`).
 
 ---
 

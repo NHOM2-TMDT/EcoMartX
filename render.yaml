@@ -38,6 +38,15 @@ services:
         sync: false
       - key: MAIL_PASSWORD
         sync: false
+      # ── OAuth2 / Social Login (Google & Facebook) ──
+      - key: clientIdGoogle
+        sync: false
+      - key: clientSecretGoogle
+        sync: false
+      - key: clientIdFacebook
+        sync: false
+      - key: clientSecretFacebook
+        sync: false
       # ── Thanh toán: dùng default sandbox trong application.yml,
       #    thêm VNPAY_*/SEPAY_* tại dashboard nếu cần override ──
 

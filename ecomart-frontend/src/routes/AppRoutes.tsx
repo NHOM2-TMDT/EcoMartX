@@ -5,18 +5,18 @@ import MainLayout from '../components/layout/MainLayout';
 import AdminLayout from '../components/layout/AdminLayout';
 import ProtectedRoute from './ProtectedRoute';
 
-import HomePage from '../pages/HomePage';
+import HomePage from '../pages/customer/HomePage';
 import LoginPage from '../pages/LoginPage';
 import RegisterPage from '../pages/RegisterPage';
 import ForgotPasswordPage from '../pages/ForgotPasswordPage';
-import ProductListPage from '../pages/ProductListPage';
+import ProductListPage from '../pages/customer/ProductListPage';
 import ProductDetailPage from '../pages/ProductDetailPage';
 import CartPage from '../pages/CartPage';
 import CheckoutPage from '../pages/CheckoutPage';
 import OrderHistoryPage from '../pages/OrderHistoryPage';
 import OrderDetailPage from '../pages/OrderDetailPage';
 import ProfilePage from '../pages/ProfilePage';
-import ContactPage from '../pages/ContactPage';
+import ContactPage from '../pages/customer/ContactPage';
 import ContentPage from '../pages/ContentPage';
 import NotFoundPage from '../pages/NotFoundPage';
 

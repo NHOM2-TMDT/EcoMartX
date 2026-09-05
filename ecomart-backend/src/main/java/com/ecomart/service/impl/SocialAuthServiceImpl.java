@@ -21,10 +21,10 @@ public class SocialAuthServiceImpl implements SocialAuthService {
 
     private final RestTemplate restTemplate = new RestTemplate();
 
-    @org.springframework.beans.factory.annotation.Value("${app.oauth2.google.client-id:}")
+    @org.springframework.beans.factory.annotation.Value("${app.security.google.client-id:}")
     private String googleClientId;
 
-    @org.springframework.beans.factory.annotation.Value("${app.oauth2.facebook.client-id:}")
+    @org.springframework.beans.factory.annotation.Value("${app.security.facebook.client-id:}")
     private String facebookClientId;
 
     private static final String GOOGLE_TOKEN_INFO_URL = "https://oauth2.googleapis.com/tokeninfo?id_token={token}";

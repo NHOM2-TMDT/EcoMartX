@@ -36,8 +36,7 @@ const processQueue = (
  * Instance Axios được cấu hình Type-safe cho toàn bộ ứng dụng EcoMart
  */
 const axiosClient: AxiosInstance = axios.create({
-  baseURL:
-    import.meta.env.VITE_API_BASE_URL || 'http://localhost:8081/api/v1',
+  baseURL: import.meta.env.VITE_API_BASE_URL || '/api/v1',
   headers: {
     'Content-Type': 'application/json',
   },

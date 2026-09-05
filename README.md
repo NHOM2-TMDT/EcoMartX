@@ -355,6 +355,28 @@ GitHub repo
 
 > 💡 SPA routing đã xử lý sẵn trong `vercel.json` (rewrite mọi route về `index.html`). Lưu ý: giá trị `VITE_*` được **bake lúc build** — đổi biến môi trường trên Vercel sẽ trigger build lại tự động.
 
+#### 🔐 Cấu hình Google Cloud Console cho OAuth2
+
+`LoginPage.tsx` dùng redirect flow `response_type=token%20id_token` với `redirect_uri=${window.location.origin + '/login'}`. Cần whitelist trong **APIs & Services → Credentials → OAuth 2.0 Client IDs** của project Google.
+
+**Authorized JavaScript origins** (nơi browser gọi tới Google):
+
+```
+http://localhost:5173                       # Vite dev (npm run dev)
+http://localhost:3000                       # Docker local (HTTP)
+https://<ten-project>.vercel.app            # Vercel production
+```
+
+**Authorized redirect URIs** (Google redirect user về sau khi consent):
+
+```
+http://localhost:5173/login
+http://localhost:3000/login
+https://<ten-project>.vercel.app/login
+```
+
+> Đăng ký tạo OAuth client **Web application** (không phải Desktop / Mobile), enable **Google Identity Services API** ở Library, OAuth consent screen chọn External + scope `openid email profile`. Credentials cần khai lên backend (xem `render.yaml`/`ecomart-backend/.env.example`).
+
 ---
 
 ## 🔐 Tài khoản mặc định (Seed Data)

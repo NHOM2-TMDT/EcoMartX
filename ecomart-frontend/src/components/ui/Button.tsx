@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   children: React.ReactNode;
-  variant?: 'primary' | 'secondary' | 'outline' | 'danger' | 'autumn' | 'glass' | 'link';
+  variant?: 'primary' | 'secondary' | 'outline' | 'danger' | 'autumn' | 'glass' | 'link' | 'accent';
   size?: 'sm' | 'md' | 'lg';
   isLoading?: boolean;
   disabled?: boolean;
@@ -34,13 +34,15 @@ export const Button: React.FC<ButtonProps> = ({
 
   const variants = {
     primary:
-      'bg-primary-700 hover:bg-primary-800 text-white font-bold focus:ring-primary-500 shadow-sm',
+      'bg-primary-700 hover:bg-primary-600 text-white font-bold focus:ring-primary-500 shadow-sm border border-primary-600/40',
     secondary:
       'bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold focus:ring-slate-400',
     outline:
       'border border-slate-300 bg-transparent hover:bg-slate-50 text-slate-700 font-bold focus:ring-primary-500',
     danger:
       'bg-rose-600 hover:bg-rose-700 text-white font-bold focus:ring-rose-500',
+    accent:
+      'bg-primary-700 hover:bg-primary-600 text-white font-bold shadow-lg shadow-primary-950/40 hover:scale-[1.02] active:scale-95 focus:ring-primary-500 rounded-2xl border border-primary-500/40',
     autumn:
       'bg-autumn-500 hover:bg-autumn-600 text-primary-950 font-black shadow-lg shadow-autumn-500/25 hover:scale-[1.02] active:scale-95 focus:ring-autumn-400 rounded-2xl',
     glass:

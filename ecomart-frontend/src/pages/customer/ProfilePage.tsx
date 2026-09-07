@@ -21,14 +21,14 @@ import {
   Loader2,
   ArrowRight,
 } from 'lucide-react';
-import { useAuth } from '../providers/AuthProvider';
-import { useToast } from '../context/ToastContext';
-import { userApi } from '../services/userApi';
-import { addressApi } from '../services/addressApi';
-import { reviewApi } from '../services/reviewApi';
-import AddressCard from '../components/address/AddressCard';
-import AddressModal from '../components/address/AddressModal';
-import { Address, Review, CustomAxiosError } from '../types';
+import { useAuth } from '../../providers/AuthProvider';
+import { useToast } from '../../context/ToastContext';
+import { userApi } from '../../services/userApi';
+import { addressApi } from '../../services/addressApi';
+import { reviewApi } from '../../services/reviewApi';
+import AddressCard from '../../components/address/AddressCard';
+import AddressModal from '../../components/address/AddressModal';
+import { Address, Review, CustomAxiosError } from '../../types';
 
 export const ProfilePage: React.FC = () => {
   const { user, updateUser } = useAuth();
@@ -336,7 +336,7 @@ export const ProfilePage: React.FC = () => {
       </div>
 
       {/* Navigation Tabs (Màu chủ đạo Emerald) */}
-      <div className="flex items-center gap-2 border-b border-gray-200 overflow-x-auto">
+      <div className="flex items-center justify-center gap-2 sm:gap-4 border-b border-gray-200 overflow-x-auto">
         <button
           type="button"
           onClick={() => setActiveTab('info')}
@@ -349,14 +349,6 @@ export const ProfilePage: React.FC = () => {
           <UserIcon className="w-4 h-4" />
           <span>Thông Tin Cá Nhân</span>
         </button>
-
-        <Link
-          to="/orders"
-          className="flex items-center gap-2 px-5 py-3 text-sm font-bold border-b-2 border-transparent text-slate-600 hover:text-emerald-600 hover:border-emerald-300 transition-all duration-200 flex-shrink-0"
-        >
-          <Package className="w-4 h-4 text-emerald-600" />
-          <span>Đơn Hàng Của Tôi</span>
-        </Link>
 
         <button
           type="button"
@@ -412,7 +404,7 @@ export const ProfilePage: React.FC = () => {
       <div className="bg-white rounded-3xl p-6 sm:p-8 border border-gray-100 shadow-sm">
         {/* TAB 1: THÔNG TIN CÁ NHÂN */}
         {activeTab === 'info' && (
-          <form onSubmit={handleSaveProfile} className="max-w-xl space-y-5">
+          <form onSubmit={handleSaveProfile} className="max-w-xl mx-auto space-y-5">
             <div className="space-y-1">
               <label className="text-xs font-bold text-slate-700">Email (Không thể thay đổi)</label>
               <div className="relative">
@@ -540,7 +532,7 @@ export const ProfilePage: React.FC = () => {
 
         {/* TAB 3: ĐỔI MẬT KHẨU */}
         {activeTab === 'password' && (
-          <form onSubmit={handleChangePassword} className="max-w-xl space-y-5">
+          <form onSubmit={handleChangePassword} className="max-w-xl mx-auto space-y-5">
             <div className="space-y-1">
               <label className="text-xs font-bold text-slate-700">Mật khẩu hiện tại</label>
               <div className="relative">

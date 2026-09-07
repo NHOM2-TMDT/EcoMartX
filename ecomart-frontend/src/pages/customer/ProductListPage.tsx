@@ -11,6 +11,8 @@ import {
   Check,
   RotateCcw,
   Filter,
+  LayoutGrid,
+  List,
 } from 'lucide-react';
 import { productApi } from '../../services/productApi';
 import { usePublicCategories } from '../../hooks/usePublicCategories';
@@ -30,6 +32,7 @@ const SORT_OPTIONS = [
 
 export const ProductListPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
 
   // 1. Unified Filter State
   const [filters, setFilters] = useState<ProductFilterParams>(() => {
@@ -171,7 +174,7 @@ export const ProductListPage: React.FC = () => {
   return (
     <div className="space-y-8 pb-16">
       {/* ── MAIN GRID ──────────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 items-start">
 
         {/* Mobile Filter Toggle */}
         <div className="lg:hidden flex items-center justify-between bg-surface p-4 rounded-2xl border border-border shadow-sm">
@@ -183,7 +186,7 @@ export const ProductListPage: React.FC = () => {
             <Filter className="w-4 h-4 text-primary-600" />
             Bộ Lọc Sinh Thái
             {hasActiveFilters && (
-              <span className="w-2 h-2 rounded-full bg-autumn-500 inline-block" />
+              <span className="w-2 h-2 rounded-full bg-accent-500 inline-block" />
             )}
           </button>
           <span className="text-xs text-softdark-muted font-semibold">
@@ -193,7 +196,7 @@ export const ProductListPage: React.FC = () => {
 
         {/* ── SIDEBAR ────────────────────────────────────────────── */}
         <aside
-          className={`space-y-6 bg-surface p-5 rounded-2xl border border-border shadow-sm lg:block ${
+          className={`space-y-6 bg-surface p-5 rounded-2xl border border-border shadow-sm lg:block lg:sticky lg:top-20 lg:self-start ${
             isMobileFilterOpen ? 'block' : 'hidden'
           }`}
         >
@@ -257,6 +260,7 @@ export const ProductListPage: React.FC = () => {
             label="Chứng Nhận Sinh Thái"
             labelIcon={<Sparkles className="w-3.5 h-3.5 text-primary-600" />}
             divider
+            scrollable={false}
           >
             <FilterOption
               label="Tất cả chứng nhận"
@@ -334,7 +338,7 @@ export const ProductListPage: React.FC = () => {
 
         {/* ── PRODUCT GRID AREA ──────────────────────────────────── */}
         <main className="lg:col-span-3 space-y-5">
-          {/* Sorter bar */}
+          {/* Sorter & View Toggle Bar */}
           <div className="bg-surface p-4 rounded-2xl border border-border shadow-sm flex flex-col sm:flex-row items-center justify-between gap-3">
             <p className="text-xs font-bold text-softdark-muted">
               Hiển thị{' '}
@@ -342,64 +346,97 @@ export const ProductListPage: React.FC = () => {
               {' '}/ <span className="font-extrabold text-softdark">{totalItems}</span> sản phẩm
             </p>
 
-            <div className="flex items-center gap-2.5 w-full sm:w-auto justify-between sm:justify-start">
-              <label className="text-xs font-bold text-softdark-muted whitespace-nowrap">
-                Sắp xếp:
-              </label>
-
-              <div className="relative w-full sm:w-auto" ref={sortRef}>
+            <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-start">
+              {/* View Mode Toggle: Grid ⊞ / List ☰ */}
+              <div className="flex items-center bg-primary-50/70 p-1 rounded-xl border border-primary-200/60 shrink-0">
                 <button
                   type="button"
-                  onClick={() => setIsSortOpen(!isSortOpen)}
-                  className={`w-full sm:w-auto min-w-[170px] flex items-center justify-between gap-3 px-3.5 py-2 rounded-xl text-xs font-bold transition-all border shadow-xs ${
-                    isSortOpen
-                      ? 'bg-autumn-50/90 text-autumn-900 border-autumn-400 ring-2 ring-autumn-400/30'
-                      : 'bg-surface text-softdark border-border hover:border-autumn-300 hover:bg-autumn-50/40'
+                  onClick={() => setViewMode('grid')}
+                  title="Chế độ xem lưới (Grid)"
+                  aria-label="Chế độ xem lưới"
+                  className={`p-1.5 rounded-lg transition-all ${
+                    viewMode === 'grid'
+                      ? 'bg-white text-primary-800 shadow-2xs font-bold'
+                      : 'text-slate-400 hover:text-slate-700'
                   }`}
                 >
-                  <span>
-                    {SORT_OPTIONS.find((s) => s.value === (filters.sort || 'newest'))?.label || 'Mới nhất'}
-                  </span>
-                  <ChevronDown
-                    className={`w-3.5 h-3.5 text-autumn-600 transition-transform duration-200 ${
-                      isSortOpen ? 'rotate-180 text-autumn-700' : 'text-softdark-muted'
-                    }`}
-                  />
+                  <LayoutGrid className="w-4 h-4" />
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('list')}
+                  title="Chế độ xem danh sách (List)"
+                  aria-label="Chế độ xem danh sách"
+                  className={`p-1.5 rounded-lg transition-all ${
+                    viewMode === 'list'
+                      ? 'bg-white text-primary-800 shadow-2xs font-bold'
+                      : 'text-slate-400 hover:text-slate-700'
+                  }`}
+                >
+                  <List className="w-4 h-4" />
+                </button>
+              </div>
 
-                {/* Custom Autumn Dropdown Menu */}
-                {isSortOpen && (
-                  <div className="absolute right-0 top-full mt-1.5 z-30 w-full sm:w-52 rounded-2xl bg-surface border border-autumn-200/90 shadow-xl shadow-autumn-950/5 p-1.5 space-y-1 backdrop-blur-md animate-in fade-in slide-in-from-top-1 duration-150">
-                    {SORT_OPTIONS.map((option) => {
-                      const isSelected = (filters.sort || 'newest') === option.value;
-                      return (
-                        <button
-                          key={option.value}
-                          type="button"
-                          onClick={() => {
-                            updateFilter({ sort: option.value });
-                            setIsSortOpen(false);
-                          }}
-                          className={`w-full flex items-center justify-between px-3 py-2 text-xs font-bold rounded-xl transition-all ${
-                            isSelected
-                              ? 'bg-gradient-to-r from-autumn-100/90 via-autumn-50 to-primary-50/60 text-autumn-900 border border-autumn-300/80 shadow-2xs'
-                              : 'text-softdark hover:bg-autumn-50/80 hover:text-autumn-800'
-                          }`}
-                        >
-                          <span>{option.label}</span>
-                          {isSelected && <Check className="w-3.5 h-3.5 text-autumn-600 shrink-0" />}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
+              <div className="flex items-center gap-2.5">
+                <label className="text-xs font-bold text-softdark-muted whitespace-nowrap">
+                  Sắp xếp:
+                </label>
+
+                <div className="relative w-full sm:w-auto" ref={sortRef}>
+                  <button
+                    type="button"
+                    onClick={() => setIsSortOpen(!isSortOpen)}
+                    className={`w-full sm:w-auto min-w-[170px] flex items-center justify-between gap-3 px-3.5 py-2 rounded-xl text-xs font-bold transition-all border shadow-xs ${
+                      isSortOpen
+                        ? 'bg-accent-50/90 text-accent-950 border-accent-400 ring-2 ring-accent-400/30'
+                        : 'bg-surface text-softdark border-border hover:border-accent-300 hover:bg-accent-50/40'
+                    }`}
+                  >
+                    <span>
+                      {SORT_OPTIONS.find((s) => s.value === (filters.sort || 'newest'))?.label || 'Mới nhất'}
+                    </span>
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 text-accent-600 transition-transform duration-200 ${
+                        isSortOpen ? 'rotate-180 text-accent-700' : 'text-softdark-muted'
+                      }`}
+                    />
+                  </button>
+
+                  {/* Custom Accent Dropdown Menu */}
+                  {isSortOpen && (
+                    <div className="absolute right-0 top-full mt-1.5 z-30 w-full sm:w-52 rounded-2xl bg-surface border border-accent-200/90 shadow-xl shadow-accent-950/5 p-1.5 space-y-1 backdrop-blur-md animate-in fade-in slide-in-from-top-1 duration-150">
+                      {SORT_OPTIONS.map((option) => {
+                        const isSelected = (filters.sort || 'newest') === option.value;
+                        return (
+                          <button
+                            key={option.value}
+                            type="button"
+                            onClick={() => {
+                              updateFilter({ sort: option.value });
+                              setIsSortOpen(false);
+                            }}
+                            className={`w-full flex items-center justify-between px-3 py-2 text-xs font-bold rounded-xl transition-all ${
+                              isSelected
+                                ? 'bg-gradient-to-r from-accent-100/90 via-accent-50 to-primary-50/60 text-accent-950 border border-accent-300/80 shadow-2xs'
+                                : 'text-softdark hover:bg-accent-50/80 hover:text-accent-900'
+                            }`}
+                          >
+                            <span>{option.label}</span>
+                            {isSelected && <Check className="w-3.5 h-3.5 text-accent-600 shrink-0" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </div>
 
-          {/* Products */}
+          {/* Products — scrollable container, only cards scroll */}
+          <div className="lg:overflow-y-auto lg:max-h-[calc(100vh-12rem)] [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
           {isLoading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className={viewMode === 'grid' ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6' : 'space-y-4'}>
               {[1, 2, 3, 4, 5, 6].map((i) => (
                 <div
                   key={i}
@@ -433,16 +470,16 @@ export const ProductListPage: React.FC = () => {
               }
             />
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className={viewMode === 'grid' ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6' : 'space-y-4'}>
               {products.map((product) => (
-                <ProductCard key={product.id} product={product} />
+                <ProductCard key={product.id} product={product} viewMode={viewMode} />
               ))}
             </div>
           )}
 
           {/* Pagination */}
           {totalPages > 1 && (
-            <div className="flex items-center justify-center gap-2 pt-4">
+            <div className="flex items-center justify-center gap-2 pt-4 pb-2">
               <button
                 type="button"
                 onClick={() => updateFilter({ page: Math.max(1, (filters.page || 1) - 1) })}
@@ -481,7 +518,9 @@ export const ProductListPage: React.FC = () => {
               </button>
             </div>
           )}
+          </div>
         </main>
+
       </div>
     </div>
   );
@@ -495,16 +534,23 @@ interface FilterSectionProps {
   label: string;
   labelIcon?: React.ReactNode;
   divider?: boolean;
+  scrollable?: boolean;
   children: React.ReactNode;
 }
 
-const FilterSection: React.FC<FilterSectionProps> = ({ label, labelIcon, divider, children }) => (
+const FilterSection: React.FC<FilterSectionProps> = ({
+  label,
+  labelIcon,
+  divider,
+  scrollable = true,
+  children,
+}) => (
   <div className={`space-y-2.5 ${divider ? 'border-t pt-4 border-border' : ''}`}>
     <label className="flex items-center gap-1.5 text-xs font-extrabold text-softdark uppercase tracking-wider">
       {labelIcon}
       {label}
     </label>
-    <div className="space-y-1 max-h-48 overflow-y-auto pr-1 text-xs">
+    <div className={`space-y-1 text-xs ${scrollable ? 'max-h-48 overflow-y-auto pr-1' : ''}`}>
       {children}
     </div>
   </div>

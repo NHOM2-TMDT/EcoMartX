@@ -11,9 +11,9 @@ import {
   ShoppingBag,
   Loader2,
 } from 'lucide-react';
-import { orderApi } from '../services/orderApi';
-import { useToast } from '../context/ToastContext';
-import { Order, OrderStatus, CustomAxiosError } from '../types';
+import { orderApi } from '../../services/orderApi';
+import { useToast } from '../../context/ToastContext';
+import { Order, OrderStatus, CustomAxiosError } from '../../types';
 
 type TabStatus = 'ALL' | OrderStatus;
 
@@ -98,9 +98,9 @@ export const OrderHistoryPage: React.FC = () => {
     setIsLoading(true);
     try {
       const res = await orderApi.getOrders({
-        status: activeTab === 'ALL' ? undefined : activeTab,
         page: currentPage,
         pageSize: 10,
+        status: activeTab === 'ALL' ? undefined : activeTab,
       });
       const data = res.data;
       const resAny = res as unknown as {
@@ -188,9 +188,11 @@ export const OrderHistoryPage: React.FC = () => {
           >
             {tab.label}
             {tab.value === 'ALL' && orders.length > 0 && (
-              <span className={`ml-1.5 px-1.5 py-0.5 rounded-full text-[10px] font-black ${
-                activeTab === tab.value ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
-              }`}>
+              <span
+                className={`ml-1.5 px-1.5 py-0.5 rounded-full text-[10px] font-black ${
+                  activeTab === tab.value ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
+                }`}
+              >
                 {orders.length}
               </span>
             )}

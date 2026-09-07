@@ -22,17 +22,34 @@ export default {
           950: '#10291F', // Deep botanical
         },
 
+        // Dải màu xanh lá tươi sáng (Leaf / Mint / Vibrant Green) làm điểm nhấn thay cho màu vàng
+        accent: {
+          50:  '#F2FBF5', // Xanh lá sáng siêu nhẹ
+          100: '#E1F8EB', // Xanh mint nhạt
+          200: '#C3F0D6', // Xanh búp non pastel
+          300: '#92E3B7', // Xanh lá mạ tươi
+          400: '#54CE90', // Xanh lá tươi sáng
+          500: '#28B674', // Xanh ngọc lục bảo / Eco green chủ đạo
+          600: '#1C955C', // Xanh lá đậm vừa
+          700: '#17764A', // Xanh ngọc đậm
+          800: '#165D3C', // Xanh đậm bảo vệ mắt
+          900: '#144D33', // Xanh rừng rậm
+          950: '#082C1C', // Xanh bóng đêm tự nhiên
+        },
+
+        // Tương thích ngược: map autumn sang dải màu xanh lá tươi sáng
         autumn: {
-          50:  '#FFFBF1',
-          100: '#FFF4D6',
-          200: '#FCE6AA',
-          300: '#F7D47A',
-          400: '#EFC05B',
-          500: '#DFAE3D', // Maple gold - màu chủ đạo của nút
-          600: '#C89527',
-          700: '#A8751F',
-          800: '#80581C',
-          900: '#5C3F16',
+          50:  '#F2FBF5',
+          100: '#E1F8EB',
+          200: '#C3F0D6',
+          300: '#92E3B7',
+          400: '#54CE90',
+          500: '#28B674',
+          600: '#1C955C',
+          700: '#17764A',
+          800: '#165D3C',
+          900: '#144D33',
+          950: '#082C1C',
         },
 
         softdark: {
@@ -45,13 +62,13 @@ export default {
           DEFAULT: '#FFFFFF',
           soft: '#FAFCFA',
           green: '#F1F8F4',
-          warm: '#FFFCF5',
+          warm: '#F2FAF5', // Thay đổi từ vàng nhạt sang xanh ngọc nhạt
         },
 
         border: {
           DEFAULT: '#DCE9E1',
           muted: '#EAF1ED',
-          warm: '#F1E5C9',
+          warm: '#CDEADC', // Thay đổi từ viền vàng sang viền xanh ngọc
         },
       },
       fontFamily: {

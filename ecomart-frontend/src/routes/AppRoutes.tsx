@@ -13,10 +13,11 @@ import ProductListPage from '../pages/customer/ProductListPage';
 import ProductDetailPage from '../pages/ProductDetailPage';
 import CartPage from '../pages/CartPage';
 import CheckoutPage from '../pages/CheckoutPage';
-import OrderHistoryPage from '../pages/OrderHistoryPage';
+import OrderHistoryPage from '../pages/customer/OrderHistoryPage';
 import OrderDetailPage from '../pages/OrderDetailPage';
-import ProfilePage from '../pages/ProfilePage';
+import ProfilePage from '../pages/customer/ProfilePage';
 import ContactPage from '../pages/customer/ContactPage';
+import PolicyPage from '../pages/customer/PolicyPage';
 import ContentPage from '../pages/ContentPage';
 import NotFoundPage from '../pages/NotFoundPage';
 
@@ -48,6 +49,7 @@ export const AppRoutes: React.FC = () => {
         <Route path="/products/:id" element={<ProductDetailPage />} />
         <Route path="/cart" element={<CartPage />} />
         <Route path="/contact" element={<ContactPage />} />
+        <Route path="/policy" element={<PolicyPage />} />
         <Route path="/pages/:slug" element={<ContentPage />} />
         <Route path="/payment/vnpay/return" element={<VNPayReturnPage />} />
         <Route path="/payment/vnpay/mock" element={<VNPayMockPage />} />

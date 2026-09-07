@@ -50,7 +50,7 @@ export const StarRating: React.FC<StarRatingProps> = ({
             <Star
               className={`${sizeMap[size]} transition-colors ${
                 filled
-                  ? 'fill-autumn-400 text-autumn-400'
+                  ? 'fill-amber-400 text-amber-400'
                   : 'fill-transparent text-slate-300'
               }`}
             />

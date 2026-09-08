@@ -391,7 +391,7 @@ export const Header: React.FC = () => {
                             : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
                         }`}
                       >
-                        {isAdmin ? 'Quản trị viên (Admin)' : 'Khách hàng thành viên'}
+                        {isAdmin ? 'Quản trị viên (Admin)' : 'Quản lý'}
                       </span>
                     </div>
                   </div>

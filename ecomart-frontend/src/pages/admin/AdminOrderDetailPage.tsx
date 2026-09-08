@@ -12,6 +12,7 @@ import {
   Loader2,
   X,
   ChevronDown,
+  Truck,
 } from 'lucide-react';
 import { orderApi } from '../../services/orderApi';
 import { useToast } from '../../context/ToastContext';
@@ -52,9 +53,11 @@ const getPaymentStatusConfig = (status: string): { label: string; color: string 
 const TIMELINE_STEPS: { key: OrderStatus; label: string; icon: React.ReactNode; tsKey: keyof Order }[] = [
   { key: 'PENDING', label: 'Đặt Hàng', icon: <Clock className="w-4 h-4" />, tsKey: 'orderedAt' },
   { key: 'CONFIRMED', label: 'Xác Nhận', icon: <CheckCircle2 className="w-4 h-4" />, tsKey: 'confirmedAt' },
-  { key: 'COMPLETED', label: 'Hoàn Thành', icon: <Package className="w-4 h-4" />, tsKey: 'completedAt' },
+  { key: 'SHIPPING', label: 'Đang Giao', icon: <Truck className="w-4 h-4" />, tsKey: 'shippedAt' },
+  { key: 'DELIVERED', label: 'Đã Giao', icon: <Package className="w-4 h-4" />, tsKey: 'deliveredAt' },
+  { key: 'COMPLETED', label: 'Hoàn Thành', icon: <CheckCircle2 className="w-4 h-4" />, tsKey: 'completedAt' },
 ];
-const STATUS_ORDER: OrderStatus[] = ['PENDING', 'CONFIRMED', 'COMPLETED'];
+const STATUS_ORDER: OrderStatus[] = ['PENDING', 'CONFIRMED', 'SHIPPING', 'DELIVERED', 'COMPLETED'];
 
 // Cancel Modal
 interface CancelModalProps {
@@ -237,7 +240,11 @@ export const AdminOrderDetailPage: React.FC = () => {
   if (!order) return null;
 
   const isCancelled = order.status === 'CANCELLED';
-  const currentStepIndex = isCancelled ? -1 : STATUS_ORDER.indexOf(order.status);
+  const currentStepIndex = isCancelled
+    ? -1
+    : order.status === 'DELIVERY_FAILED'
+      ? STATUS_ORDER.indexOf('SHIPPING')
+      : STATUS_ORDER.indexOf(order.status);
   const paymentCfg = getPaymentStatusConfig(order.paymentStatus);
 
   return (

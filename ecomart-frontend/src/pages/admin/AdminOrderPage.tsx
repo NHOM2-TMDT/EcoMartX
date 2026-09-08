@@ -29,6 +29,9 @@ const STATUS_TABS: { value: TabStatus; label: string }[] = [
   { value: 'ALL', label: 'Tất cả' },
   { value: 'PENDING', label: 'Chờ xác nhận' },
   { value: 'CONFIRMED', label: 'Đã xác nhận' },
+  { value: 'SHIPPING', label: 'Đang giao' },
+  { value: 'DELIVERED', label: 'Đã giao' },
+  { value: 'DELIVERY_FAILED', label: 'Giao thất bại' },
   { value: 'COMPLETED', label: 'Hoàn thành' },
   { value: 'CANCELLED', label: 'Đã hủy' },
 ];
@@ -58,6 +61,9 @@ const getStatusConfig = (status: OrderStatus): { label: string; color: string } 
   const map: Record<OrderStatus, { label: string; color: string }> = {
     PENDING: { label: 'Chờ xác nhận', color: 'bg-amber-100 text-amber-700' },
     CONFIRMED: { label: 'Đã xác nhận', color: 'bg-blue-100 text-blue-700' },
+    SHIPPING: { label: 'Đang giao', color: 'bg-sky-100 text-sky-700' },
+    DELIVERED: { label: 'Đã giao', color: 'bg-teal-100 text-teal-700' },
+    DELIVERY_FAILED: { label: 'Giao thất bại', color: 'bg-orange-100 text-orange-700' },
     COMPLETED: { label: 'Hoàn thành', color: 'bg-emerald-100 text-emerald-700' },
     CANCELLED: { label: 'Đã hủy', color: 'bg-rose-100 text-rose-700' },
   };

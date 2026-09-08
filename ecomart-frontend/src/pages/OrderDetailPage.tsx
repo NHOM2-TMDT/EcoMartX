@@ -15,6 +15,7 @@ import {
   Star,
   X,
   QrCode,
+  Truck,
 } from 'lucide-react';
 import { orderApi } from '../services/orderApi';
 import { reviewApi } from '../services/reviewApi';
@@ -63,10 +64,12 @@ interface TimelineStep {
 const TIMELINE_STEPS: TimelineStep[] = [
   { key: 'PENDING', label: 'Đã Đặt Hàng', icon: <Clock className="w-4 h-4" />, timestampKey: 'orderedAt' },
   { key: 'CONFIRMED', label: 'Đã Xác Nhận', icon: <CheckCircle2 className="w-4 h-4" />, timestampKey: 'confirmedAt' },
-  { key: 'COMPLETED', label: 'Hoàn Thành', icon: <Package className="w-4 h-4" />, timestampKey: 'completedAt' },
+  { key: 'SHIPPING', label: 'Đang Giao', icon: <Truck className="w-4 h-4" />, timestampKey: 'shippedAt' },
+  { key: 'DELIVERED', label: 'Đã Giao', icon: <Package className="w-4 h-4" />, timestampKey: 'deliveredAt' },
+  { key: 'COMPLETED', label: 'Hoàn Thành', icon: <CheckCircle2 className="w-4 h-4" />, timestampKey: 'completedAt' },
 ];
 
-const STATUS_ORDER: (OrderStatus | 'CANCELLED')[] = ['PENDING', 'CONFIRMED', 'COMPLETED'];
+const STATUS_ORDER: (OrderStatus | 'CANCELLED')[] = ['PENDING', 'CONFIRMED', 'SHIPPING', 'DELIVERED', 'COMPLETED'];
 
 export const OrderDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -188,7 +191,9 @@ export const OrderDetailPage: React.FC = () => {
   const isCancelled = order.status === 'CANCELLED';
   const currentStepIndex = isCancelled
     ? -1
-    : STATUS_ORDER.indexOf(order.status);
+    : order.status === 'DELIVERY_FAILED'
+      ? STATUS_ORDER.indexOf('SHIPPING')
+      : STATUS_ORDER.indexOf(order.status);
 
   const paymentStatusCfg = getPaymentStatusConfig(order.paymentStatus);
 

@@ -95,7 +95,14 @@ export interface CartContextType {
 /**
  * Enum trạng thái đơn hàng
  */
-export type OrderStatus = 'PENDING' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED';
+export type OrderStatus =
+  | 'PENDING'
+  | 'CONFIRMED'
+  | 'SHIPPING'
+  | 'DELIVERED'
+  | 'DELIVERY_FAILED'
+  | 'COMPLETED'
+  | 'CANCELLED';
 
 /**
  * Enum phương thức thanh toán
@@ -143,6 +150,11 @@ export interface Order {
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
   totalAmount: number;
+  subtotalAmount: number;
+  shippingFee: number;
+  estimatedDeliveryAt?: string;
+  shippedAt?: string;
+  deliveredAt?: string;
   recipientName: string;
   recipientPhone: string;
   deliveryAddress: string;
@@ -543,6 +555,8 @@ export interface Product {
   ecoScore: number; // 1 to 5
   materialInfo?: string;
   isVisible: boolean;
+  warrantyEnabled: boolean;
+  warrantyPeriodDays?: number;
   category: Category;
   brand: Brand;
   certifications?: Certification[];
@@ -569,6 +583,8 @@ export interface ProductPayload {
   certificationIds?: number[];
   description?: string;
   isVisible?: boolean;
+  warrantyEnabled?: boolean;
+  warrantyPeriodDays?: number;
   quantityInStock?: number;
   images?: ProductImagePayload[];
 }
@@ -738,6 +754,8 @@ export interface Product {
   ecoScore: number; // 1 to 5
   materialInfo?: string;
   isVisible: boolean;
+  warrantyEnabled: boolean;
+  warrantyPeriodDays?: number;
   category: Category;
   brand: Brand;
   certifications?: Certification[];
@@ -764,6 +782,8 @@ export interface ProductPayload {
   certificationIds?: number[];
   description?: string;
   isVisible?: boolean;
+  warrantyEnabled?: boolean;
+  warrantyPeriodDays?: number;
   quantityInStock?: number;
   images?: ProductImagePayload[];
 }

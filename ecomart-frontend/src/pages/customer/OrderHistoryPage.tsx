@@ -10,6 +10,7 @@ import {
   RefreshCw,
   ShoppingBag,
   Loader2,
+  Truck,
 } from 'lucide-react';
 import { orderApi } from '../../services/orderApi';
 import { useToast } from '../../context/ToastContext';
@@ -26,6 +27,9 @@ const TABS: Tab[] = [
   { value: 'ALL', label: 'Tất cả' },
   { value: 'PENDING', label: 'Chờ xác nhận' },
   { value: 'CONFIRMED', label: 'Đã xác nhận' },
+  { value: 'SHIPPING', label: 'Đang giao' },
+  { value: 'DELIVERED', label: 'Đã giao' },
+  { value: 'DELIVERY_FAILED', label: 'Giao thất bại' },
   { value: 'COMPLETED', label: 'Hoàn thành' },
   { value: 'CANCELLED', label: 'Đã hủy' },
 ];
@@ -57,6 +61,21 @@ const getStatusConfig = (
       label: 'Đã xác nhận',
       color: 'bg-blue-100 text-blue-700',
       icon: <CheckCircle2 className="w-3.5 h-3.5" />,
+    },
+    SHIPPING: {
+      label: 'Đang giao hàng',
+      color: 'bg-sky-100 text-sky-700',
+      icon: <Truck className="w-3.5 h-3.5" />,
+    },
+    DELIVERED: {
+      label: 'Đã giao',
+      color: 'bg-teal-100 text-teal-700',
+      icon: <Package className="w-3.5 h-3.5" />,
+    },
+    DELIVERY_FAILED: {
+      label: 'Giao thất bại',
+      color: 'bg-orange-100 text-orange-700',
+      icon: <AlertCircle className="w-3.5 h-3.5" />,
     },
     COMPLETED: {
       label: 'Hoàn thành',

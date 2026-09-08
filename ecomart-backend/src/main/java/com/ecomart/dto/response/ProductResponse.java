@@ -27,6 +27,9 @@ public class ProductResponse {
     @JsonProperty("isVisible")
     private boolean isVisible;
 
+    private boolean warrantyEnabled;
+    private Integer warrantyPeriodDays;
+
     private CategoryResponse category;
     private BrandResponse brand;
     private List<CertificationResponse> certifications;
@@ -35,4 +38,4 @@ public class ProductResponse {
 
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
-}
+}

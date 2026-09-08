@@ -4,7 +4,8 @@
 
 - Actor gồm: `Guest`, `Customer`, `Admin`.
 - Customer có toàn bộ khả năng xem sản phẩm của Guest sau khi đăng nhập.
-- Trạng thái đơn hàng: **Chờ xác nhận** (`PENDING`), **Đã xác nhận** (`CONFIRMED`), **Đã hoàn thành** (`COMPLETED`), **Đã hủy** (`CANCELLED`).
+- Trạng thái đơn hàng: **Chờ xác nhận** (`PENDING`), **Đã xác nhận** (`CONFIRMED`), **Đang giao hàng** (`SHIPPING`), **Đã giao** (`DELIVERED`), **Giao thất bại** (`DELIVERY_FAILED`), **Đã hoàn thành** (`COMPLETED`), **Đã hủy** (`CANCELLED`).
+  > Phase 1 (doc 08) mới mở rộng enum `OrderStatus`; các chuyển trạng thái `SHIPPING → DELIVERED → COMPLETED` và hủy ở `CONFIRMED/SHIPPING` sẽ được hiện thực ở Phase 2 (Shipping) — bảng chuyển trạng thái hiện tại của luồng đơn hàng chưa đổi hành vi.
 - Trạng thái thanh toán (độc lập với trạng thái đơn hàng): **Chưa thanh toán** (`UNPAID`), **Đã thanh toán** (`PAID`), **Thất bại** (`FAILED`), **Đã hoàn tiền** (`REFUNDED`).
 - Hệ thống hỗ trợ thanh toán COD, VNPay (sandbox) và SePay (VietQR Napas 247).
 - Xác thực tài khoản hỗ trợ bảo mật OTP 6 số qua Gmail SMTP, Cooldown 60s, Rate Limiting 5 lần / 15 phút, Anti-Brute-Force tối đa 5 lần thử sai. Khi chưa cấu hình SMTP, môi trường dev ghi OTP vào log.

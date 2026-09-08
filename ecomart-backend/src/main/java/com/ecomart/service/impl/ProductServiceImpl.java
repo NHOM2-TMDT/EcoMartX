@@ -118,6 +118,9 @@ public class ProductServiceImpl implements ProductService {
 
         Set<Certification> certifications = validateAndGetCertifications(request.getCertificationIds());
 
+        boolean warrantyEnabled = Boolean.TRUE.equals(request.getWarrantyEnabled());
+        Integer warrantyPeriodDays = normalizeWarrantyPeriod(warrantyEnabled, request.getWarrantyPeriodDays());
+
         Product product = Product.builder()
                 .name(request.getName())
                 .category(category)
@@ -128,6 +131,8 @@ public class ProductServiceImpl implements ProductService {
                 .materialInfo(request.getMaterialInfo())
                 .description(request.getDescription())
                 .isVisible(request.getIsVisible() == null || request.getIsVisible())
+                .warrantyEnabled(warrantyEnabled)
+                .warrantyPeriodDays(warrantyPeriodDays)
                 .certifications(certifications)
                 .build();
 
@@ -198,6 +203,18 @@ public class ProductServiceImpl implements ProductService {
             product.setVisible(request.getIsVisible());
         }
 
+        if (request.getWarrantyEnabled() != null) {
+            boolean enabled = request.getWarrantyEnabled();
+            product.setWarrantyEnabled(enabled);
+            // Chuẩn hóa: disabled => period null; enabled => period bắt buộc >= 1.
+            product.setWarrantyPeriodDays(normalizeWarrantyPeriod(enabled, request.getWarrantyPeriodDays()));
+        } else if (request.getWarrantyPeriodDays() != null) {
+            if (!product.isWarrantyEnabled()) {
+                throw new BadRequestException("Không thể đặt warrantyPeriodDays khi sản phẩm chưa bật bảo hành");
+            }
+            product.setWarrantyPeriodDays(normalizeWarrantyPeriod(true, request.getWarrantyPeriodDays()));
+        }
+
         if (request.getCertificationIds() != null) {
             Set<Certification> certifications = validateAndGetCertifications(request.getCertificationIds());
             product.setCertifications(certifications);
@@ -230,6 +247,20 @@ public class ProductServiceImpl implements ProductService {
 
         Product savedProduct = productRepository.save(product);
         return mapToProductResponse(savedProduct);
+    }
+
+    /**
+     * WAR-01/doc 08 §8.1: warrantyEnabled = true => period bắt buộc >= 1;
+     * ngược lại chuẩn hóa period về null (không chấp nhận giá trị 0/âm).
+     */
+    private Integer normalizeWarrantyPeriod(boolean warrantyEnabled, Integer warrantyPeriodDays) {
+        if (!warrantyEnabled) {
+            return null;
+        }
+        if (warrantyPeriodDays == null || warrantyPeriodDays < 1) {
+            throw new BadRequestException("warrantyPeriodDays phải lớn hơn hoặc bằng 1 khi bật bảo hành");
+        }
+        return warrantyPeriodDays;
     }
 
     private void validatePrices(BigDecimal sellingPrice, BigDecimal originalPrice) {
@@ -322,6 +353,8 @@ public class ProductServiceImpl implements ProductService {
                 .ecoScore(product.getEcoScore())
                 .materialInfo(product.getMaterialInfo())
                 .isVisible(product.isVisible())
+                .warrantyEnabled(product.isWarrantyEnabled())
+                .warrantyPeriodDays(product.getWarrantyPeriodDays())
                 .category(categoryResponse)
                 .brand(brandResponse)
                 .certifications(certResponses)

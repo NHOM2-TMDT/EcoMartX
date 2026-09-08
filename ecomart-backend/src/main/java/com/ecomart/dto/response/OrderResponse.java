@@ -24,6 +24,11 @@ public class OrderResponse {
     private PaymentMethod paymentMethod;
     private PaymentStatus paymentStatus;
     private BigDecimal totalAmount;
+    private BigDecimal subtotalAmount;
+    private BigDecimal shippingFee;
+    private LocalDateTime estimatedDeliveryAt;
+    private LocalDateTime shippedAt;
+    private LocalDateTime deliveredAt;
     private String recipientName;
     private String recipientPhone;
     private String deliveryAddress;
@@ -35,4 +40,4 @@ public class OrderResponse {
     private LocalDateTime paidAt;
     private List<OrderItemResponse> items;
     private List<PaymentTransactionResponse> paymentTransactions;
-}
+}

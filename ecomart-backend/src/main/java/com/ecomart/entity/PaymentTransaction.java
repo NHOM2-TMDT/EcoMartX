@@ -44,7 +44,7 @@ public class PaymentTransaction {
     @Column(name = "gateway", nullable = false, length = 20)
     private PaymentGateway gateway;
 
-    @Column(name = "amount", nullable = false, precision = 12, scale = 2)
+    @Column(name = "amount", nullable = false, precision = 14, scale = 2)
     private BigDecimal amount;
 
     @Column(name = "gateway_transaction_no", length = 100)
@@ -64,4 +64,4 @@ public class PaymentTransaction {
     @UpdateTimestamp
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
-}
+}

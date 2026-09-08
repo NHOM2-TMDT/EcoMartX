@@ -49,4 +49,22 @@ public class ProductRequest {
     private Integer quantityInStock;
 
     private List<ProductImageRequest> images;
-}
+
+    private Boolean warrantyEnabled;
+
+    private Integer warrantyPeriodDays;
+
+    /**
+     * Validation có điều kiện cấu hình bảo hành (WAR-01, doc 08 §8.1):
+     * warrantyEnabled = true => warrantyPeriodDays bắt buộc >= 1;
+     * warrantyEnabled = false/null => không yêu cầu period (service chuẩn
+     * hóa về null khi lưu).
+     */
+    @AssertTrue(message = "warrantyPeriodDays phải lớn hơn hoặc bằng 1 khi warrantyEnabled = true")
+    public boolean isWarrantyConfigValid() {
+        if (warrantyEnabled == null || !warrantyEnabled) {
+            return true;
+        }
+        return warrantyPeriodDays != null && warrantyPeriodDays >= 1;
+    }
+}

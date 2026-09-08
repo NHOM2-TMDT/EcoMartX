@@ -6,6 +6,7 @@ import com.ecomart.exception.UnauthorizedException;
 import com.ecomart.security.JwtAuthenticationFilter;
 import com.ecomart.security.JwtTokenProvider;
 import com.ecomart.service.AuthService;
+import com.ecomart.service.SocialAuthService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -36,6 +37,9 @@ class AuthControllerTest {
 
     @MockBean
     private AuthService authService;
+
+    @MockBean
+    private SocialAuthService socialAuthService;
 
     @MockBean
     private JwtTokenProvider jwtTokenProvider;

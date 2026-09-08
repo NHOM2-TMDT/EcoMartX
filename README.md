@@ -407,4 +407,5 @@ https://<ten-project>.vercel.app/login
 | [04_Database_Design](docs/04_EcoMart_database_design.md)                     | DDL file locations, naming conventions, transaction rules                                     |
 | [05_API_Specification](docs/05_EcoMart_API_Specification.md)                 | REST API contracts đầy đủ (Auth OTP, Customer, Admin, Payment Webhooks, 12 Reports)           |
 | [06_Wireframe_Specification](docs/06_EcoMart_Wireframe_Specification.md)     | UX/UI wireframe và hành vi màn hình                                                           |
-| [07_Frontend_Module_Checklist](docs/07_EcoMart_Frontend_Module_Checklist.md) | Checklist triển khai Frontend theo module                                                     |
+| [07_Frontend_Module_Checklist](docs/07_EcoMart_Frontend_Module_Checklist.md) | Trạng thái triển khai Frontend theo source thực tế                                            |
+| [08_Return_Warranty_Shipping_Specification](docs/08_Return_Warranty_Shipping_Specification.md) | Đặc tả mở rộng đổi trả, bảo hành, vận chuyển, hoàn tiền và backlog triển khai |

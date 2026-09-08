@@ -147,6 +147,31 @@ class OrderServiceTest {
     }
 
     @Test
+    @DisplayName("Đặt hàng thiết lập subtotalAmount = tổng lineTotal, shippingFee = 0, totalAmount = subtotal + shippingFee")
+    void createOrder_SetsSubtotalAndShippingFee_WithTotalAmountInvariant() {
+        CreateOrderRequest request = CreateOrderRequest.builder()
+                .addressId(10L)
+                .paymentMethod(PaymentMethod.COD)
+                .build();
+
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(addressRepository.findById(10L)).thenReturn(Optional.of(address));
+        when(cartRepository.findByUserId(1L)).thenReturn(Optional.of(cart));
+        when(inventoryRepository.findByProductId(100L)).thenReturn(Optional.of(inventory));
+        when(orderRepository.save(any(Order.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        CreateOrderResponse response = orderService.createOrder(1L, request);
+
+        assertThat(response.getOrder()).isNotNull();
+        // cartItem quantity = 2 x sellingPrice 200000 => subtotal = 400000
+        assertThat(response.getOrder().getSubtotalAmount()).isEqualByComparingTo("400000");
+        assertThat(response.getOrder().getShippingFee()).isEqualByComparingTo("0");
+        assertThat(response.getOrder().getTotalAmount())
+                .isEqualByComparingTo(response.getOrder().getSubtotalAmount()
+                        .add(response.getOrder().getShippingFee()));
+    }
+
+    @Test
     @DisplayName("Đặt hàng VNPay thành công: tạo PaymentTransaction và sinh paymentUrl")
     void createOrder_Success_VNPAY() {
         CreateOrderRequest request = CreateOrderRequest.builder()

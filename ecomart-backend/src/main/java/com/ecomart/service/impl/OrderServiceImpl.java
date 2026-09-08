@@ -104,13 +104,21 @@ public class OrderServiceImpl implements OrderService {
         String deliveryAddress = formatDeliveryAddress(address);
         String orderCode = generateOrderCode();
 
+        // SHIP-07: subtotalAmount = sum(OrderItem.lineTotal); shippingFee được
+        // quote từ ShippingProviderAdapter (Phase 2); totalAmount = subtotal + shippingFee.
+        BigDecimal subtotalAmount = totalAmount;
+        BigDecimal shippingFee = BigDecimal.ZERO;
+        BigDecimal orderTotalAmount = subtotalAmount.add(shippingFee);
+
         Order order = Order.builder()
                 .user(user)
                 .orderCode(orderCode)
                 .status(OrderStatus.PENDING)
                 .paymentMethod(request.getPaymentMethod())
                 .paymentStatus(PaymentStatus.UNPAID)
-                .totalAmount(totalAmount)
+                .totalAmount(orderTotalAmount)
+                .subtotalAmount(subtotalAmount)
+                .shippingFee(shippingFee)
                 .recipientName(address.getRecipientName())
                 .recipientPhone(address.getRecipientPhone())
                 .deliveryAddress(deliveryAddress)
@@ -139,7 +147,7 @@ public class OrderServiceImpl implements OrderService {
                     .order(savedOrder)
                     .paymentRef(paymentRef)
                     .gateway(gateway)
-                    .amount(totalAmount)
+                    .amount(orderTotalAmount)
                     .status(PaymentTransactionStatus.PENDING)
                     .build();
             PaymentTransaction savedTx = paymentTransactionRepository.save(transaction);
@@ -487,6 +495,11 @@ public class OrderServiceImpl implements OrderService {
                 .paymentMethod(order.getPaymentMethod())
                 .paymentStatus(order.getPaymentStatus())
                 .totalAmount(order.getTotalAmount())
+                .subtotalAmount(order.getSubtotalAmount())
+                .shippingFee(order.getShippingFee())
+                .estimatedDeliveryAt(order.getEstimatedDeliveryAt())
+                .shippedAt(order.getShippedAt())
+                .deliveredAt(order.getDeliveredAt())
                 .recipientName(order.getRecipientName())
                 .recipientPhone(order.getRecipientPhone())
                 .deliveryAddress(order.getDeliveryAddress())

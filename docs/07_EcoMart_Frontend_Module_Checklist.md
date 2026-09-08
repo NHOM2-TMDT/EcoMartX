@@ -58,6 +58,12 @@ src/context/         CartContext và ToastContext.
 
 Khi thêm tính năng: cập nhật service, TypeScript type, route/guard (nếu cần), page/component và API spec cùng một thay đổi. Không sao chép interceptor refresh token vào từng service.
 
+## 4.1. Đồng bộ Phase 1 (Return/Warranty/Shipping — doc 08)
+
+- `OrderStatus` đã mở rộng thêm `SHIPPING`, `DELIVERED`, `DELIVERY_FAILED` ở `src/types/index.ts`; nhãn/badge/filter/timeline đã cập nhật trong `src/utils/constants.ts`, `OrderHistoryPage`, `AdminOrderPage`, `OrderDetailPage`, `AdminOrderDetailPage`.
+- `Order` type thêm `subtotalAmount`, `shippingFee`, `estimatedDeliveryAt`, `shippedAt`, `deliveredAt`; `Product`/`ProductPayload` thêm `warrantyEnabled`/`warrantyPeriodDays` (form admin warranty nằm ở Phase 4).
+- Các trạng thái vận chuyển hiện chỉ hiển thị; endpoint/UI luồng nghiệp vụ Shipping/Return/Warranty sẽ đến ở Phase 2–4.
+
 ## 5. Giới hạn hiện tại đã xác minh
 
 - Không có UI/API để cấp hoặc thu hồi role `MANAGER`; Admin chỉ đổi `isActive` của user.

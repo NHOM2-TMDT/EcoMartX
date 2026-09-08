@@ -320,7 +320,7 @@ Phạm vi là bố cục, thành phần, luồng thao tác, dữ liệu, validat
 
 | Thành phần | Chức năng | Dữ liệu/API |
 |---|---|---|
-| Status filter | Lọc tất cả/PENDING/CONFIRMED/COMPLETED/CANCELLED. | `GET /orders?status=` |
+| Status filter | Lọc tất cả/PENDING/CONFIRMED/SHIPPING/DELIVERED/DELIVERY_FAILED/COMPLETED/CANCELLED (các trạng thái vận chuyển hiển thị từ Phase 1; luồng nghiệp vụ đầy đủ ở Phase 2). | `GET /orders?status=` |
 | Order list | Mã đơn, ngày đặt, tổng tiền, trạng thái, số sản phẩm, nút xem chi tiết. | `GET /orders` |
 | Pagination | Chuyển trang đơn hàng. | `GET /orders?page=` |
 | Empty state | Thông báo chưa có đơn, liên kết xem sản phẩm. | `GET /orders` |

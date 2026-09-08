@@ -39,10 +39,10 @@ public class Product {
     @Column(name = "description", columnDefinition = "TEXT")
     private String description;
 
-    @Column(name = "selling_price", nullable = false, precision = 15, scale = 2)
+    @Column(name = "selling_price", nullable = false, precision = 14, scale = 2)
     private BigDecimal sellingPrice;
 
-    @Column(name = "original_price", precision = 15, scale = 2)
+    @Column(name = "original_price", precision = 14, scale = 2)
     private BigDecimal originalPrice;
 
     @Column(name = "eco_score")
@@ -54,6 +54,13 @@ public class Product {
     @Builder.Default
     @Column(name = "is_visible", nullable = false)
     private boolean isVisible = true;
+
+    @Builder.Default
+    @Column(name = "warranty_enabled", nullable = false, columnDefinition = "BOOLEAN DEFAULT FALSE")
+    private boolean warrantyEnabled = false;
+
+    @Column(name = "warranty_period_days")
+    private Integer warrantyPeriodDays;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
@@ -78,4 +85,4 @@ public class Product {
             inverseJoinColumns = @JoinColumn(name = "certification_id")
     )
     private Set<Certification> certifications = new HashSet<>();
-}
+}

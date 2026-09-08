@@ -466,7 +466,7 @@ Website hướng đến mô hình mua sắm trực tuyến: khách hàng tìm ki
 | OrderItem | Lưu từng sản phẩm trong Order, gồm tên sản phẩm tại thời điểm đặt, đơn giá, số lượng và thành tiền. |
 | PaymentTransaction | Lưu từng lần thử thanh toán online của một Order, gồm mã tham chiếu `paymentRef`, cổng thanh toán, số tiền, mã giao dịch đối tác và kết quả. |
 | Review | Lưu điểm đánh giá, nội dung nhận xét, trạng thái hiển thị và thông tin Customer đánh giá cho Product (gắn trực tiếp với `OrderItem`). |
-| OrderStatus | Đại diện cho trạng thái nghiệp vụ của đơn hàng: Chờ xác nhận (`PENDING`), Đã xác nhận (`CONFIRMED`), Đã hoàn thành (`COMPLETED`) hoặc Đã hủy (`CANCELLED`). |
+| OrderStatus | Đại diện cho trạng thái nghiệp vụ của đơn hàng: Chờ xác nhận (`PENDING`), Đã xác nhận (`CONFIRMED`), Đang giao hàng (`SHIPPING`), Đã giao (`DELIVERED`), Giao thất bại (`DELIVERY_FAILED`), Đã hoàn thành (`COMPLETED`) hoặc Đã hủy (`CANCELLED`). |
 | ContactMessage | Lưu tin nhắn liên hệ/feedback từ Guest hoặc Customer và trạng thái xử lý của Admin. |
 | ContentPage | Lưu nội dung các trang chính sách (đổi trả, bảo hành, vận chuyển) do Admin chỉnh sửa. |
 | StoreSetting | Lưu cấu hình cửa hàng: số điện thoại, email, địa chỉ, đường dẫn nhúng Google Maps. |

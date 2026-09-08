@@ -112,6 +112,93 @@ class ProductServiceTest {
     }
 
     @Test
+    @DisplayName("Tạo sản phẩm bật bảo hành: warrantyEnabled=true và warrantyPeriodDays >= 1")
+    void createProduct_WithWarranty_Success() {
+        ProductRequest request = ProductRequest.builder()
+                .name("Bình nước inox")
+                .categoryId(1L)
+                .brandId(1L)
+                .sellingPrice(BigDecimal.valueOf(199000))
+                .warrantyEnabled(true)
+                .warrantyPeriodDays(12)
+                .build();
+
+        when(categoryRepository.findById(1L)).thenReturn(Optional.of(category));
+        when(brandRepository.findById(1L)).thenReturn(Optional.of(brand));
+        when(productRepository.save(any(Product.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(inventoryRepository.save(any(Inventory.class))).thenReturn(Inventory.builder().quantity(0).build());
+
+        ProductResponse response = productService.createProduct(request);
+
+        assertThat(response.isWarrantyEnabled()).isTrue();
+        assertThat(response.getWarrantyPeriodDays()).isEqualTo(12);
+    }
+
+    @Test
+    @DisplayName("Tạo sản phẩm tắt bảo hành: warrantyPeriodDays chuẩn hóa về null")
+    void createProduct_WarrantyDisabled_NormalizesPeriodToNull() {
+        ProductRequest request = ProductRequest.builder()
+                .name("Bình nước inox")
+                .categoryId(1L)
+                .brandId(1L)
+                .sellingPrice(BigDecimal.valueOf(199000))
+                .warrantyEnabled(false)
+                .warrantyPeriodDays(30) // client gửi thừa nhưng disabled => chuẩn hóa null
+                .build();
+
+        when(categoryRepository.findById(1L)).thenReturn(Optional.of(category));
+        when(brandRepository.findById(1L)).thenReturn(Optional.of(brand));
+        when(productRepository.save(any(Product.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(inventoryRepository.save(any(Inventory.class))).thenReturn(Inventory.builder().quantity(0).build());
+
+        ProductResponse response = productService.createProduct(request);
+
+        assertThat(response.isWarrantyEnabled()).isFalse();
+        assertThat(response.getWarrantyPeriodDays()).isNull();
+    }
+
+    @Test
+    @DisplayName("Tạo sản phẩm bật bảo hành nhưng thiếu warrantyPeriodDays: ném BadRequestException")
+    void createProduct_WarrantyEnabledWithoutPeriod_ThrowsBadRequestException() {
+        ProductRequest request = ProductRequest.builder()
+                .name("Bình nước inox")
+                .categoryId(1L)
+                .brandId(1L)
+                .sellingPrice(BigDecimal.valueOf(199000))
+                .warrantyEnabled(true)
+                .warrantyPeriodDays(null)
+                .build();
+
+        when(categoryRepository.findById(1L)).thenReturn(Optional.of(category));
+        when(brandRepository.findById(1L)).thenReturn(Optional.of(brand));
+
+        assertThatThrownBy(() -> productService.createProduct(request))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("warrantyPeriodDays");
+    }
+
+    @Test
+    @DisplayName("Cập nhật sản phẩm tắt bảo hành: warrantyPeriodDays chuẩn hóa về null")
+    void updateProduct_DisableWarranty_NormalizesPeriodToNull() {
+        product.setWarrantyEnabled(true);
+        product.setWarrantyPeriodDays(12);
+
+        ProductRequest request = ProductRequest.builder()
+                .name("Bình nước inox")
+                .sellingPrice(BigDecimal.valueOf(199000))
+                .warrantyEnabled(false)
+                .build();
+
+        when(productRepository.findById(1L)).thenReturn(Optional.of(product));
+        when(productRepository.save(any(Product.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        ProductResponse response = productService.updateProduct(1L, request);
+
+        assertThat(response.isWarrantyEnabled()).isFalse();
+        assertThat(response.getWarrantyPeriodDays()).isNull();
+    }
+
+    @Test
     @DisplayName("Tạo sản phẩm thất bại khi giá gốc nhỏ hơn hoặc bằng giá bán")
     void createProduct_InvalidPrices_ThrowsBadRequestException() {
         ProductRequest request = ProductRequest.builder()

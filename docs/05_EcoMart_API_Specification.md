@@ -100,6 +100,9 @@ Ví dụ phản hồi danh sách:
 |---|---|---|
 | Trạng thái đơn hàng | `PENDING` | Chờ xác nhận |
 |  | `CONFIRMED` | Đã xác nhận |
+|  | `SHIPPING` | Đang giao hàng |
+|  | `DELIVERED` | Đã giao |
+|  | `DELIVERY_FAILED` | Giao thất bại |
 |  | `COMPLETED` | Đã hoàn thành |
 |  | `CANCELLED` | Đã hủy |
 | Phương thức thanh toán | `COD` | Thanh toán khi nhận hàng |
@@ -135,12 +138,14 @@ Ví dụ phản hồi danh sách:
   ],
   "quantityInStock": 12,
   "isVisible": true,
+  "warrantyEnabled": true,
+  "warrantyPeriodDays": 12,
   "averageRating": 4.5,
   "reviewCount": 8
 }
 ```
 
-`originalPrice`, `ecoScore`, `materialInfo`, `certifications` có thể là `null`/mảng rỗng nếu Admin chưa nhập. `originalPrice` chỉ hiển thị khi lớn hơn `sellingPrice` (đang khuyến mại).
+`originalPrice`, `ecoScore`, `materialInfo`, `certifications` có thể là `null`/mảng rỗng nếu Admin chưa nhập. `originalPrice` chỉ hiển thị khi lớn hơn `sellingPrice` (đang khuyến mại). `warrantyEnabled` mặc định `false`; `warrantyPeriodDays` chỉ hợp lệ `>= 1` khi `warrantyEnabled = true` và được chuẩn hóa về `null` khi tắt bảo hành (WAR-01, doc 08 §8.1).
 
 ### 3.2. Order
 
@@ -153,6 +158,11 @@ Ví dụ phản hồi danh sách:
   "paymentMethod": "VNPAY",
   "paymentStatus": "UNPAID",
   "totalAmount": 15990000,
+  "subtotalAmount": 15990000,
+  "shippingFee": 0,
+  "estimatedDeliveryAt": null,
+  "shippedAt": null,
+  "deliveredAt": null,
   "shippingAddress": {
     "recipientName": "Nguyễn Văn A",
     "recipientPhone": "0901234567",
@@ -177,6 +187,8 @@ Ví dụ phản hồi danh sách:
   "paidAt": null
 }
 ```
+
+> **Bất biến tiền tệ (SHIP-07, doc 08):** `totalAmount = subtotalAmount + shippingFee`. Ở Phase 1 `shippingFee = 0` nên `totalAmount = subtotalAmount`; quote phí/ETA từ `ShippingProviderAdapter` được nối vào checkout ở Phase 2. `shippingFee`, `subtotalAmount`, `totalAmount` dùng `NUMERIC(14,2)`/BigDecimal.
 
 ### 3.3. PaymentTransaction
 

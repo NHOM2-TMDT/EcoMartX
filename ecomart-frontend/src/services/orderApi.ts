@@ -85,7 +85,7 @@ export const orderApi = {
     axiosClient.post(`/admin/orders/${orderId}/confirm`),
 
   /**
-   * Admin hoàn thành đơn hàng (CONFIRMED → COMPLETED)
+   * Admin hoàn thành đơn hàng (DELIVERED → COMPLETED, Phase 2)
    */
   adminCompleteOrder: (orderId: number): Promise<ApiResponse<Order>> =>
     axiosClient.post(`/admin/orders/${orderId}/complete`),

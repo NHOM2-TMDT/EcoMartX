@@ -165,6 +165,7 @@ export interface Order {
   cancelledAt?: string;
   paidAt?: string;
   items: OrderItem[];
+  shipments?: Shipment[];
   paymentTransactions: PaymentTransaction[];
 }
 
@@ -210,6 +211,58 @@ export interface AdminCancelOrderPayload {
  */
 export interface UpdatePaymentStatusPayload {
   paymentStatus: PaymentStatus;
+}
+
+/**
+ * Enum trạng thái vận chuyển (Shipment)
+ */
+export type ShipmentStatus =
+  | 'CREATED'
+  | 'SHIPPED'
+  | 'DELIVERED'
+  | 'DELIVERY_FAILED'
+  | 'CANCELLED';
+
+/**
+ * Thực thể Vận chuyển (Shipment)
+ */
+export interface Shipment {
+  id: number;
+  orderId: number;
+  shipmentType: 'DELIVERY' | 'REPLACEMENT';
+  provider: string;
+  trackingCode?: string;
+  shippingFee: number;
+  status: ShipmentStatus;
+  estimatedDeliveryAt?: string;
+  shippedAt?: string;
+  deliveredAt?: string;
+  createdAt?: string;
+}
+
+/**
+ * Payload cập nhật shipment (Admin)
+ */
+export interface ShipmentUpdatePayload {
+  trackingCode?: string;
+  provider?: string;
+  estimatedDeliveryAt?: string;
+}
+
+/**
+ * Payload action ship / giao lại shipment
+ */
+export interface ShipmentActionPayload {
+  trackingCode?: string;
+}
+
+/**
+ * Response quote phí giao hàng
+ */
+export interface ShippingQuoteResponse {
+  provider: string;
+  shippingFee: number;
+  estimatedDeliveryAt?: string;
 }
 
 
@@ -1108,16 +1161,22 @@ export interface StoreSetting {
   storeEmail: string;
   storeAddress: string;
   mapEmbedUrl: string;
+  shippingFixedFee: string;
+  shippingFreeThreshold: string;
+  shippingEtaDays: string;
 }
 
 /**
- * Payload cập nhật cấu hình cửa hàng
+ * Payload cập nhật cấu hình cửa hàng (gồm phí ship — SHIP-06)
  */
 export interface UpdateStoreSettingPayload {
   storePhone?: string;
   storeEmail?: string;
   storeAddress?: string;
   mapEmbedUrl?: string;
+  shippingFixedFee?: string;
+  shippingFreeThreshold?: string;
+  shippingEtaDays?: string;
 }
 
 /**

@@ -16,6 +16,7 @@ import {
   Inbox,
   ChevronLeft,
   ChevronRight,
+  Truck,
 } from 'lucide-react';
 import { storeSettingApi } from '../../services/storeSettingApi';
 import { contactApi } from '../../services/contactApi';
@@ -190,6 +191,9 @@ export const AdminSettingsPage: React.FC = () => {
     storeEmail: '',
     storeAddress: '',
     mapEmbedUrl: '',
+    shippingFixedFee: '',
+    shippingFreeThreshold: '',
+    shippingEtaDays: '',
   });
   const [loadingSettings, setLoadingSettings] = useState<boolean>(true);
   const [savingSettings, setSavingSettings] = useState<boolean>(false);
@@ -222,6 +226,9 @@ export const AdminSettingsPage: React.FC = () => {
             storeEmail: response.data.storeEmail || '',
             storeAddress: response.data.storeAddress || '',
             mapEmbedUrl: response.data.mapEmbedUrl || '',
+            shippingFixedFee: response.data.shippingFixedFee || '',
+            shippingFreeThreshold: response.data.shippingFreeThreshold || '',
+            shippingEtaDays: response.data.shippingEtaDays || '',
           });
         }
       } catch (err: unknown) {
@@ -303,6 +310,9 @@ export const AdminSettingsPage: React.FC = () => {
         storeEmail: settingsForm.storeEmail?.trim(),
         storeAddress: settingsForm.storeAddress?.trim(),
         mapEmbedUrl: settingsForm.mapEmbedUrl?.trim(),
+        shippingFixedFee: settingsForm.shippingFixedFee?.trim(),
+        shippingFreeThreshold: settingsForm.shippingFreeThreshold?.trim(),
+        shippingEtaDays: settingsForm.shippingEtaDays?.trim(),
       });
 
       if (response.success) {
@@ -541,6 +551,87 @@ export const AdminSettingsPage: React.FC = () => {
                   </div>
                 </div>
               )}
+
+              {/* Shipping fee config (SHIP-06) */}
+              <div className="pt-5 border-t border-gray-100 space-y-4">
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                    <Truck className="w-4 h-4 text-emerald-600" />
+                    Phí Vận Chuyển
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Quy tắc: nếu chưa cấu hình ngưỡng miễn phí → luôn miễn phí; nếu có ngưỡng và đơn dưới ngưỡng → tính phí cố định. Mặc định miễn phí toàn quốc, ETA 3 ngày.
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                  <div>
+                    <label
+                      htmlFor="setting-shipping-fixed-fee"
+                      className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
+                    >
+                      Phí cố định (₫)
+                    </label>
+                    <input
+                      id="setting-shipping-fixed-fee"
+                      type="number"
+                      min="0"
+                      step="1000"
+                      value={settingsForm.shippingFixedFee || ''}
+                      onChange={(e) =>
+                        setSettingsForm((prev) => ({ ...prev, shippingFixedFee: e.target.value }))
+                      }
+                      placeholder="0"
+                      tabIndex={0}
+                      aria-label="Phí giao hàng cố định"
+                      className="w-full px-4 py-3 rounded-2xl border border-gray-200 text-sm font-medium outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="setting-shipping-threshold"
+                      className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
+                    >
+                      Ngưỡng miễn phí (₫)
+                    </label>
+                    <input
+                      id="setting-shipping-threshold"
+                      type="number"
+                      min="0"
+                      step="10000"
+                      value={settingsForm.shippingFreeThreshold || ''}
+                      onChange={(e) =>
+                        setSettingsForm((prev) => ({ ...prev, shippingFreeThreshold: e.target.value }))
+                      }
+                      placeholder="Để trống = luôn miễn phí"
+                      tabIndex={0}
+                      aria-label="Ngưỡng miễn phí giao hàng"
+                      className="w-full px-4 py-3 rounded-2xl border border-gray-200 text-sm font-medium outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="setting-shipping-eta"
+                      className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
+                    >
+                      ETA (ngày)
+                    </label>
+                    <input
+                      id="setting-shipping-eta"
+                      type="number"
+                      min="1"
+                      max="30"
+                      value={settingsForm.shippingEtaDays || ''}
+                      onChange={(e) =>
+                        setSettingsForm((prev) => ({ ...prev, shippingEtaDays: e.target.value }))
+                      }
+                      placeholder="3"
+                      tabIndex={0}
+                      aria-label="Số ngày giao hàng dự kiến"
+                      className="w-full px-4 py-3 rounded-2xl border border-gray-200 text-sm font-medium outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
+                    />
+                  </div>
+                </div>
+              </div>
 
               {/* Submit Button */}
               <div className="pt-4 border-t border-gray-100 flex justify-end">

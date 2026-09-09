@@ -61,8 +61,9 @@ Khi thêm tính năng: cập nhật service, TypeScript type, route/guard (nếu
 ## 4.1. Đồng bộ Phase 1 (Return/Warranty/Shipping — doc 08)
 
 - `OrderStatus` đã mở rộng thêm `SHIPPING`, `DELIVERED`, `DELIVERY_FAILED` ở `src/types/index.ts`; nhãn/badge/filter/timeline đã cập nhật trong `src/utils/constants.ts`, `OrderHistoryPage`, `AdminOrderPage`, `OrderDetailPage`, `AdminOrderDetailPage`.
-- `Order` type thêm `subtotalAmount`, `shippingFee`, `estimatedDeliveryAt`, `shippedAt`, `deliveredAt`; `Product`/`ProductPayload` thêm `warrantyEnabled`/`warrantyPeriodDays` (form admin warranty nằm ở Phase 4).
-- Các trạng thái vận chuyển hiện chỉ hiển thị; endpoint/UI luồng nghiệp vụ Shipping/Return/Warranty sẽ đến ở Phase 2–4.
+- `Order` type thêm `subtotalAmount`, `shippingFee`, `estimatedDeliveryAt`, `shippedAt`, `deliveredAt`, `shipments`; `Product`/`ProductPayload` thêm `warrantyEnabled`/`warrantyPeriodDays` (form admin warranty nằm ở Phase 4).
+- **Phase 2 (Shipping) đã triển khai:** `src/services/shippingApi.ts` (quote + shipment endpoints); `CheckoutPage` gọi quote phí theo địa chỉ và hiển thị phí động (tổng = tạm tính + phí); `OrderDetailPage` thêm card tracking (provider, mã vận đơn, ETA, badge trạng thái) + breakdown tiền; `AdminOrderDetailPage` thêm panel vận chuyển (tạo shipment, nhập mã vận đơn, Bàn Giao / Đã Giao / Giao Thất Bại / Giao Lại); nút Hoàn Thành (admin) chỉ hiển thị khi đơn `DELIVERED`; `SHIPMENT_STATUS_LABELS/BADGES` trong `src/utils/constants.ts`.
+- Return/Warranty (Phase 3–4) chưa có endpoint/UI; chỉ hiển thị trạng thái vận chuyển.
 
 ## 5. Giới hạn hiện tại đã xác minh
 

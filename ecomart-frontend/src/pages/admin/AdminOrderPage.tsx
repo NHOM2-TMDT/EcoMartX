@@ -469,7 +469,7 @@ export const AdminOrderPage: React.FC = () => {
                                 XN
                               </button>
                             )}
-                            {order.status === 'CONFIRMED' && (
+                            {order.status === 'DELIVERED' && (
                               <button
                                 type="button"
                                 onClick={() => handleCompleteOrder(order.id)}

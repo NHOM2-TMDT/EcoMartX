@@ -23,6 +23,7 @@ import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
 import { Order, OrderStatus, OrderItem, CustomAxiosError } from '../types';
 import { VietQrModal } from '../components/payment/VietQrModal';
+import { SHIPMENT_STATUS_LABELS, SHIPMENT_STATUS_BADGES } from '../utils/constants';
 
 const formatCurrency = (amount: number): string =>
   new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount || 0);
@@ -271,8 +272,8 @@ export const OrderDetailPage: React.FC = () => {
             </button>
           )}
 
-          {/* Cancel button */}
-          {order.status === 'PENDING' && !cancelConfirm && (
+          {/* Cancel button (SHIP-02: PENDING + CONFIRMED) */}
+          {(order.status === 'PENDING' || order.status === 'CONFIRMED') && !cancelConfirm && (
             <button
               type="button"
               onClick={() => setCancelConfirm(true)}
@@ -451,17 +452,68 @@ export const OrderDetailPage: React.FC = () => {
             })}
           </div>
 
-          {/* Tổng tiền */}
-          <div className="p-4 border-t border-gray-100 bg-slate-50/50 flex justify-between items-center">
-            <span className="text-xs font-bold text-slate-600">Tổng tiền đơn hàng:</span>
-            <span className="text-lg font-black text-emerald-600">
-              {formatCurrency(order.totalAmount)}
-            </span>
+          {/* Tổng tiền (SHIP-07) */}
+          <div className="p-4 border-t border-gray-100 bg-slate-50/50 space-y-1.5">
+            <div className="flex justify-between text-xs text-slate-600">
+              <span>Tạm tính:</span>
+              <span className="font-bold">{formatCurrency(order.subtotalAmount)}</span>
+            </div>
+            <div className="flex justify-between text-xs text-slate-600">
+              <span>Phí vận chuyển:</span>
+              <span className="font-bold">{formatCurrency(order.shippingFee)}</span>
+            </div>
+            <div className="flex justify-between items-center pt-1">
+              <span className="text-xs font-bold text-slate-600">Tổng tiền đơn hàng:</span>
+              <span className="text-lg font-black text-emerald-600">
+                {formatCurrency(order.totalAmount)}
+              </span>
+            </div>
           </div>
         </div>
 
         {/* Thông tin phụ */}
         <div className="space-y-4">
+          {/* Vận chuyển / Tracking (SHIP-04) */}
+          {(order.shipments ?? []).length > 0 && (
+            <div className="bg-white border border-gray-200/80 rounded-2xl shadow-sm p-4 space-y-3">
+              <h3 className="text-xs font-bold text-slate-900 flex items-center gap-2">
+                <Truck className="w-3.5 h-3.5 text-emerald-600" />
+                Vận Chuyển
+              </h3>
+              {(order.shipments ?? []).map((s) => (
+                <div
+                  key={s.id}
+                  className="space-y-1.5 text-xs text-slate-600 border-b border-gray-50 last:border-0 pb-2 last:pb-0"
+                >
+                  <div className="flex justify-between items-center gap-2">
+                    <span className="font-bold text-slate-900">
+                      Đơn vị vận chuyển: {s.provider}
+                    </span>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ${
+                        SHIPMENT_STATUS_BADGES[s.status]
+                      }`}
+                    >
+                      {SHIPMENT_STATUS_LABELS[s.status]}
+                    </span>
+                  </div>
+                  {s.trackingCode && (
+                    <div className="flex justify-between">
+                      <span>Mã vận đơn:</span>
+                      <span className="font-semibold">{s.trackingCode}</span>
+                    </div>
+                  )}
+                  {s.estimatedDeliveryAt && (
+                    <div className="flex justify-between">
+                      <span>Dự kiến giao:</span>
+                      <span className="font-semibold">{formatDate(s.estimatedDeliveryAt)}</span>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
           {/* Địa chỉ giao hàng */}
           <div className="bg-white border border-gray-200/80 rounded-2xl shadow-sm p-4 space-y-3">
             <h3 className="text-xs font-bold text-slate-900 flex items-center gap-2">

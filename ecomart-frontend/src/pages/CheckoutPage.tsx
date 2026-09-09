@@ -13,9 +13,10 @@ import {
 } from 'lucide-react';
 import { addressApi } from '../services/addressApi';
 import { orderApi } from '../services/orderApi';
+import { shippingApi } from '../services/shippingApi';
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
-import { Address, CartItem, PaymentMethod, CustomAxiosError } from '../types';
+import { Address, CartItem, PaymentMethod, CustomAxiosError, ShippingQuoteResponse } from '../types';
 import { VietQrModal } from '../components/payment/VietQrModal';
 
 interface CheckoutLocationState {
@@ -81,6 +82,35 @@ export const CheckoutPage: React.FC = () => {
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [selectedAddressId, setSelectedAddressId] = useState<number | null>(null);
   const [isLoadingAddr, setIsLoadingAddr] = useState<boolean>(true);
+
+  // Quote phí giao hàng (SHIP-06/07) — phí là snapshot của backend tại checkout
+  const [shippingQuote, setShippingQuote] = useState<ShippingQuoteResponse | null>(null);
+  const [isLoadingQuote, setIsLoadingQuote] = useState<boolean>(false);
+
+  // Re-quote mỗi khi đổi địa chỉ giao hàng
+  useEffect(() => {
+    if (!selectedAddressId) {
+      setShippingQuote(null);
+      return;
+    }
+    let active = true;
+    setIsLoadingQuote(true);
+    shippingApi
+      .quoteShipping(selectedAddressId)
+      .then((res) => {
+        if (active) setShippingQuote(res.data ?? null);
+      })
+      .catch(() => {
+        // Quote lỗi → giữ hành vi cũ: miễn phí, backend vẫn re-quote khi đặt hàng
+        if (active) setShippingQuote(null);
+      })
+      .finally(() => {
+        if (active) setIsLoadingQuote(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [selectedAddressId]);
 
   // Phương thức thanh toán
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('COD');
@@ -396,7 +426,13 @@ export const CheckoutPage: React.FC = () => {
                   <Truck className="w-3.5 h-3.5 text-emerald-600" />
                   Vận chuyển sinh thái:
                 </span>
-                <span className="font-bold text-emerald-600">Miễn phí (0 ₫)</span>
+                <span className="font-bold text-emerald-600">
+                  {isLoadingQuote
+                    ? 'Đang tính...'
+                    : shippingQuote && shippingQuote.shippingFee > 0
+                    ? formatCurrency(shippingQuote.shippingFee)
+                    : 'Miễn phí (0 ₫)'}
+                </span>
               </div>
               <div className="flex justify-between text-slate-600">
                 <span>Phương thức:</span>
@@ -406,7 +442,7 @@ export const CheckoutPage: React.FC = () => {
               <div className="pt-3 border-t border-gray-100 flex justify-between items-baseline">
                 <span className="font-bold text-slate-900 text-xs">Tổng thanh toán:</span>
                 <span className="text-2xl font-black text-emerald-600">
-                  {formatCurrency(checkoutTotal)}
+                  {formatCurrency(checkoutTotal + (shippingQuote?.shippingFee ?? 0))}
                 </span>
               </div>
             </div>

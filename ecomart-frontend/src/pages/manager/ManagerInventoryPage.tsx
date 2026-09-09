@@ -12,6 +12,7 @@ import {
   Package,
 } from 'lucide-react';
 import { inventoryApi } from '../../services/inventoryApi';
+import { TablePagination } from '../../components/ui/TablePagination';
 import { useToast } from '../../context/ToastContext';
 import { InventoryItem, CustomAxiosError } from '../../types';
 import Pagination from '../../components/ui/Pagination';
@@ -175,7 +176,7 @@ const UpdateStockModal: React.FC<UpdateStockModalProps> = ({
   );
 };
 
-export const AdminInventoryPage: React.FC = () => {
+export const ManagerInventoryPage: React.FC = () => {
   const { showToast } = useToast();
 
   const [items, setItems] = useState<InventoryItem[]>([]);
@@ -298,9 +299,6 @@ export const AdminInventoryPage: React.FC = () => {
             </div>
             Quản Lý Tồn Kho (Inventory)
           </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Theo dõi, cảnh báo hết hàng và điều chỉnh số lượng tồn kho sản phẩm
-          </p>
         </div>
 
         <button
@@ -319,7 +317,7 @@ export const AdminInventoryPage: React.FC = () => {
       {/* Filter Bar */}
       <div className="bg-white p-4 rounded-3xl border border-gray-200/80 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
         {/* Search Input with Debounce */}
-        <div className="relative w-full md:w-96">
+        <div className="relative w-full md:flex-1">
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
@@ -418,21 +416,21 @@ export const AdminInventoryPage: React.FC = () => {
                       </div>
                     </td>
 
-                    <td className="px-5 py-4 text-center">
+                    <td className="px-5 py-4 text-center whitespace-nowrap">
                       {getStockBadge(item.quantityInStock)}
                     </td>
 
-                    <td className="px-5 py-4 text-slate-500 font-medium">
+                    <td className="px-5 py-4 text-slate-500 font-medium whitespace-nowrap">
                       {formatDate(item.updatedAt)}
                     </td>
 
-                    <td className="px-5 py-4 text-right">
+                    <td className="px-5 py-4 text-right whitespace-nowrap">
                       <button
                         type="button"
                         onClick={() => setEditingItem(item)}
                         tabIndex={0}
                         aria-label={`Cập nhật tồn kho cho ${item.productName}`}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold rounded-xl border border-emerald-200 transition-colors"
+                        className="inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold rounded-xl border border-emerald-200 transition-colors cursor-pointer"
                       >
                         <Edit className="w-3.5 h-3.5" />
                         <span>Cập nhật</span>
@@ -445,19 +443,15 @@ export const AdminInventoryPage: React.FC = () => {
           </div>
         )}
 
-        {/* Pagination */}
-        {!isLoading && totalPages > 1 && (
-          <div className="p-4 border-t border-gray-100 flex items-center justify-between">
-            <p className="text-xs text-slate-400">
-              Hiển thị <strong>{items.length}</strong> trên tổng số <strong>{totalElements}</strong> sản phẩm
-            </p>
-            <Pagination
-              currentPage={currentPage}
-              totalPages={totalPages}
-              onPageChange={(page) => setCurrentPage(page)}
-            />
-          </div>
-        )}
+        {/* Table Footer Pagination */}
+        <TablePagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalItems={totalElements}
+          itemsPerPage={pageSize}
+          onPageChange={(page) => setCurrentPage(page)}
+          itemName="sản phẩm tồn kho"
+        />
       </div>
 
       {/* Edit Stock Modal */}
@@ -473,4 +467,4 @@ export const AdminInventoryPage: React.FC = () => {
   );
 };
 
-export default AdminInventoryPage;
+export default ManagerInventoryPage;

@@ -1,30 +1,35 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
-  FolderTree,
+  Award,
   Plus,
   Search,
   RefreshCw,
   Edit2,
   CheckCircle2,
   XCircle,
-  Leaf,
-  Layers,
+  Tag,
+  Building2,
 } from 'lucide-react';
-import { categoryApi } from '../../services/categoryApi';
-import { CategoryModal } from '../../components/category/CategoryModal';
+import { brandApi } from '../../services/brandApi';
+import { BrandModal } from '../../components/brand/BrandModal';
+import { TablePagination } from '../../components/ui/TablePagination';
 import { useToast } from '../../context/ToastContext';
-import { Category, CustomAxiosError } from '../../types';
+import { Brand, CustomAxiosError } from '../../types';
 
-export const AdminCategoryPage: React.FC = () => {
-  const [categories, setCategories] = useState<Category[]>([]);
+export const ManagerBrandPage: React.FC = () => {
+  const [brands, setBrands] = useState<Brand[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [searchKeyword, setSearchKeyword] = useState<string>('');
   const [debouncedKeyword, setDebouncedKeyword] = useState<string>('');
   const [filterStatus, setFilterStatus] = useState<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL');
 
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const pageSize = 10;
+
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
-  const [categoryToEdit, setCategoryToEdit] = useState<Category | null>(null);
+  const [brandToEdit, setBrandToEdit] = useState<Brand | null>(null);
 
   const { showToast } = useToast();
 
@@ -37,16 +42,16 @@ export const AdminCategoryPage: React.FC = () => {
     return () => clearTimeout(timer);
   }, [searchKeyword]);
 
-  // 2. Fetch danh sách Category từ Backend
-  const fetchCategories = useCallback(
+  // 2. Fetch danh sách Brands từ Backend
+  const fetchBrands = useCallback(
     async (signal?: AbortSignal) => {
       setIsLoading(true);
       try {
-        const response = await categoryApi.adminGetCategories(signal);
-        setCategories(response.data || []);
+        const response = await brandApi.adminGetBrands(signal);
+        setBrands(response.data || []);
       } catch (error: unknown) {
         if ((error as Error).name !== 'CanceledError') {
-          showToast('Không thể tải danh sách danh mục sản phẩm.', 'error');
+          showToast('Không thể tải danh sách thương hiệu đối tác.', 'error');
         }
       } finally {
         setIsLoading(false);
@@ -57,86 +62,99 @@ export const AdminCategoryPage: React.FC = () => {
 
   useEffect(() => {
     const controller = new AbortController();
-    fetchCategories(controller.signal);
+    fetchBrands(controller.signal);
 
     return () => {
       controller.abort();
     };
-  }, [fetchCategories]);
+  }, [fetchBrands]);
 
   // 3. Xử lý Mở Modal Thêm mới / Chỉnh sửa
   const handleOpenCreateModal = (): void => {
-    setCategoryToEdit(null);
+    setBrandToEdit(null);
     setIsModalOpen(true);
   };
 
-  const handleOpenEditModal = (category: Category): void => {
-    setCategoryToEdit(category);
+  const handleOpenEditModal = (brand: Brand): void => {
+    setBrandToEdit(brand);
     setIsModalOpen(true);
   };
 
-  const handleModalSuccess = (savedCategory: Category): void => {
-    setCategories((prev) => {
-      const index = prev.findIndex((c) => c.id === savedCategory.id);
+  const handleModalSuccess = (savedBrand: Brand): void => {
+    setBrands((prev) => {
+      const index = prev.findIndex((b) => b.id === savedBrand.id);
       if (index >= 0) {
         const updated = [...prev];
-        updated[index] = savedCategory;
+        updated[index] = savedBrand;
         return updated;
       }
-      return [savedCategory, ...prev];
+      return [savedBrand, ...prev];
     });
   };
 
   // 4. Optimistic Update: Toggle Trạng thái Hoạt động (Bật / Tắt)
-  const handleToggleStatus = async (category: Category): Promise<void> => {
-    const originalCategories = [...categories];
-    const newStatus = !category.isActive;
+  const handleToggleStatus = async (brand: Brand): Promise<void> => {
+    const originalBrands = [...brands];
+    const newStatus = !brand.isActive;
 
     // Optimistic: Cập nhật ngay trong state
-    setCategories((prev) =>
-      prev.map((c) => (c.id === category.id ? { ...c, isActive: newStatus } : c))
+    setBrands((prev) =>
+      prev.map((b) => (b.id === brand.id ? { ...b, isActive: newStatus } : b))
     );
 
     try {
-      await categoryApi.adminUpdateCategory(category.id, {
-        name: category.name,
-        description: category.description,
+      await brandApi.adminUpdateBrand(brand.id, {
+        name: brand.name,
+        description: brand.description,
         isActive: newStatus,
       });
       showToast(
-        `Đã ${newStatus ? 'kích hoạt hiển thị' : 'ẩn'} danh mục "${category.name}" thành công!`,
+        `Đã ${newStatus ? 'kích hoạt' : 'tạm ngưng'} thương hiệu "${brand.name}" thành công!`,
         'success'
       );
     } catch (error: unknown) {
       // Rollback nếu thất bại
-      setCategories(originalCategories);
+      setBrands(originalBrands);
       const customError = error as CustomAxiosError;
       const message =
         customError.response?.data?.message ||
-        'Không thể cập nhật trạng thái danh mục. Đã khôi phục dữ liệu.';
+        'Không thể cập nhật trạng thái thương hiệu. Đã khôi phục dữ liệu.';
       showToast(message, 'error');
     }
   };
 
   // 5. Lọc danh sách theo keyword và status
-  const filteredCategories = useMemo(() => {
-    return categories.filter((category) => {
+  const filteredBrands = useMemo(() => {
+    return brands.filter((brand) => {
       const matchesKeyword =
         !debouncedKeyword.trim() ||
-        category.name.toLowerCase().includes(debouncedKeyword.toLowerCase().trim()) ||
-        (category.description &&
-          category.description.toLowerCase().includes(debouncedKeyword.toLowerCase().trim()));
+        brand.name.toLowerCase().includes(debouncedKeyword.toLowerCase().trim()) ||
+        (brand.description &&
+          brand.description.toLowerCase().includes(debouncedKeyword.toLowerCase().trim()));
 
       const matchesStatus =
         filterStatus === 'ALL'
           ? true
           : filterStatus === 'ACTIVE'
-          ? category.isActive
-          : !category.isActive;
+          ? brand.isActive
+          : !brand.isActive;
 
       return matchesKeyword && matchesStatus;
     });
-  }, [categories, debouncedKeyword, filterStatus]);
+  }, [brands, debouncedKeyword, filterStatus]);
+
+  // Reset về trang 1 mỗi khi lọc/tìm kiếm
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [debouncedKeyword, filterStatus]);
+
+  // Danh sách hiển thị theo trang
+  const paginatedBrands = useMemo(() => {
+    const startIndex = (currentPage - 1) * pageSize;
+    return filteredBrands.slice(startIndex, startIndex + pageSize);
+  }, [filteredBrands, currentPage, pageSize]);
+
+  const totalPages = Math.ceil(filteredBrands.length / pageSize);
 
   // Format ngày tháng chuẩn Việt Nam DD/MM/YYYY
   const formatDate = (dateString?: string): string => {
@@ -159,15 +177,12 @@ export const AdminCategoryPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
         <div className="flex items-center gap-3">
           <div className="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center flex-shrink-0">
-            <FolderTree className="w-6 h-6" />
+            <Award className="w-6 h-6" />
           </div>
           <div>
             <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-              Quản Lý Danh Mục Sản Phẩm
+              Quản Lý Thương Hiệu Đối Tác
             </h1>
-            <p className="text-sm text-slate-500">
-              Quản lý các nhóm sản phẩm sinh thái, thân thiện môi trường của EcoMart
-            </p>
           </div>
         </div>
 
@@ -177,31 +192,31 @@ export const AdminCategoryPage: React.FC = () => {
           className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl shadow-md hover:shadow-lg transition-all duration-200"
         >
           <Plus className="w-4 h-4" />
-          <span>Thêm Danh Mục</span>
+          <span>Thêm Thương Hiệu</span>
         </button>
       </div>
 
-      {/* Thống kê nhanh */}
+      {/* Thống kê nhanh 3 Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm flex items-center justify-between">
           <div>
             <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
-              Tổng số danh mục
+              Tổng số thương hiệu
             </p>
-            <p className="text-2xl font-extrabold text-slate-900 mt-1">{categories.length}</p>
+            <p className="text-2xl font-extrabold text-slate-900 mt-1">{brands.length}</p>
           </div>
           <div className="w-10 h-10 bg-slate-100 text-slate-600 rounded-xl flex items-center justify-center">
-            <Layers className="w-5 h-5" />
+            <Building2 className="w-5 h-5" />
           </div>
         </div>
 
         <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm flex items-center justify-between">
           <div>
             <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
-              Đang hiển thị
+              Đang hoạt động
             </p>
             <p className="text-2xl font-extrabold text-emerald-600 mt-1">
-              {categories.filter((c) => c.isActive).length}
+              {brands.filter((b) => b.isActive).length}
             </p>
           </div>
           <div className="w-10 h-10 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center">
@@ -212,10 +227,10 @@ export const AdminCategoryPage: React.FC = () => {
         <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm flex items-center justify-between">
           <div>
             <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
-              Đang tạm ẩn
+              Tạm ngưng
             </p>
             <p className="text-2xl font-extrabold text-rose-500 mt-1">
-              {categories.filter((c) => !c.isActive).length}
+              {brands.filter((b) => !b.isActive).length}
             </p>
           </div>
           <div className="w-10 h-10 bg-rose-50 text-rose-500 rounded-xl flex items-center justify-center">
@@ -226,12 +241,12 @@ export const AdminCategoryPage: React.FC = () => {
 
       {/* Bộ lọc & Tìm kiếm */}
       <div className="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
-        {/* Search Debounce */}
+        {/* Search Debounce 300ms */}
         <div className="relative w-full md:w-96">
           <Search className="w-4 h-4 absolute left-3.5 top-3.5 text-slate-400" />
           <input
             type="text"
-            placeholder="Tìm theo tên hoặc mô tả danh mục (300ms debounce)..."
+            placeholder="Tìm theo tên hoặc mô tả thương hiệu (300ms debounce)..."
             value={searchKeyword}
             onChange={(e) => setSearchKeyword(e.target.value)}
             className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition-all"
@@ -251,7 +266,7 @@ export const AdminCategoryPage: React.FC = () => {
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Tất cả ({categories.length})
+              Tất cả ({brands.length})
             </button>
             <button
               type="button"
@@ -262,7 +277,7 @@ export const AdminCategoryPage: React.FC = () => {
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Hiển thị
+              Đang hoạt động
             </button>
             <button
               type="button"
@@ -273,23 +288,23 @@ export const AdminCategoryPage: React.FC = () => {
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Tạm ẩn
+              Tạm ngưng
             </button>
           </div>
         </div>
       </div>
 
-      {/* Bảng Dữ Liệu Categories */}
+      {/* Bảng Dữ Liệu Brands */}
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
         {isLoading ? (
           <div className="py-20 flex flex-col items-center justify-center gap-3 text-slate-400">
             <RefreshCw className="w-8 h-8 animate-spin text-emerald-600" />
-            <p className="text-sm font-medium">Đang tải danh mục sản phẩm...</p>
+            <p className="text-sm font-medium">Đang tải thương hiệu đối tác...</p>
           </div>
-        ) : filteredCategories.length === 0 ? (
+        ) : filteredBrands.length === 0 ? (
           <div className="py-20 flex flex-col items-center justify-center gap-3 text-slate-400">
-            <FolderTree className="w-12 h-12 text-slate-300 stroke-[1.5]" />
-            <p className="text-sm font-medium">Không tìm thấy danh mục nào phù hợp.</p>
+            <Award className="w-12 h-12 text-slate-300 stroke-[1.5]" />
+            <p className="text-sm font-medium">Không tìm thấy thương hiệu nào phù hợp.</p>
             {debouncedKeyword && (
               <button
                 type="button"
@@ -306,33 +321,33 @@ export const AdminCategoryPage: React.FC = () => {
               <thead>
                 <tr className="bg-slate-50 border-b border-gray-100 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                   <th className="py-3.5 px-4 w-16">ID</th>
-                  <th className="py-3.5 px-4">Tên Danh Mục</th>
-                  <th className="py-3.5 px-4">Mô Tả</th>
+                  <th className="py-3.5 px-4">Tên Thương Hiệu</th>
+                  <th className="py-3.5 px-4">Mô Tả / Cam Kết</th>
                   <th className="py-3.5 px-4 w-32">Ngày Tạo</th>
-                  <th className="py-3.5 px-4 w-36 text-center">Trạng Thái</th>
-                  <th className="py-3.5 px-4 w-36 text-right">Hành Động</th>
+                  <th className="py-3.5 px-4 w-44 min-w-[160px] text-center whitespace-nowrap">Trạng Thái</th>
+                  <th className="py-3.5 px-4 w-40 min-w-[140px] text-right whitespace-nowrap">Hành Động</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 text-sm">
-                {filteredCategories.map((category) => (
+                {paginatedBrands.map((brand) => (
                   <tr
-                    key={category.id}
+                    key={brand.id}
                     className="hover:bg-emerald-50/30 transition-colors even:bg-slate-50/50"
                   >
                     {/* ID */}
                     <td className="py-4 px-4 font-mono text-xs text-slate-400">
-                      #{category.id}
+                      #{brand.id}
                     </td>
 
-                    {/* Tên danh mục */}
+                    {/* Tên thương hiệu */}
                     <td className="py-4 px-4">
                       <div className="flex items-center gap-3">
                         <div className="w-9 h-9 bg-emerald-100 text-emerald-700 rounded-lg flex items-center justify-center flex-shrink-0">
-                          <Leaf className="w-4 h-4" />
+                          <Building2 className="w-4 h-4" />
                         </div>
                         <div>
                           <p className="font-bold text-slate-900 hover:text-emerald-600 transition-colors">
-                            {category.name}
+                            {brand.name}
                           </p>
                         </div>
                       </div>
@@ -341,7 +356,7 @@ export const AdminCategoryPage: React.FC = () => {
                     {/* Mô tả */}
                     <td className="py-4 px-4 text-slate-600 text-xs">
                       <p className="line-clamp-2 max-w-md">
-                        {category.description || (
+                        {brand.description || (
                           <span className="text-slate-400 italic">Chưa có mô tả</span>
                         )}
                       </p>
@@ -349,37 +364,39 @@ export const AdminCategoryPage: React.FC = () => {
 
                     {/* Ngày tạo */}
                     <td className="py-4 px-4 text-slate-500 text-xs whitespace-nowrap">
-                      {formatDate(category.createdAt)}
+                      {formatDate(brand.createdAt)}
                     </td>
 
                     {/* Badge Trạng thái */}
-                    <td className="py-4 px-4 text-center">
+                    <td className="py-4 px-4 text-center whitespace-nowrap min-w-[160px]">
                       <span
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${
-                          category.isActive
-                            ? 'bg-emerald-100 text-emerald-700 border border-emerald-200'
-                            : 'bg-rose-100 text-rose-700 border border-rose-200'
+                        className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 shadow-2xs ${
+                          brand.isActive
+                            ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                            : 'bg-rose-100 text-rose-800 border border-rose-200'
                         }`}
                       >
                         <span
-                          className={`w-1.5 h-1.5 rounded-full ${
-                            category.isActive ? 'bg-emerald-500' : 'bg-rose-500'
+                          className={`w-2 h-2 rounded-full shrink-0 ${
+                            brand.isActive ? 'bg-emerald-500' : 'bg-rose-500'
                           }`}
                         />
-                        {category.isActive ? 'Hiển thị' : 'Đang ẩn'}
+                        <span className="whitespace-nowrap tracking-tight">
+                          {brand.isActive ? 'Đang hoạt động' : 'Tạm ngưng'}
+                        </span>
                       </span>
                     </td>
 
                     {/* Nút hành động */}
-                    <td className="py-4 px-4 text-right">
+                    <td className="py-4 px-4 text-right whitespace-nowrap">
                       <div className="inline-flex items-center gap-1.5">
                         {/* Nút Sửa */}
                         <button
                           type="button"
-                          onClick={() => handleOpenEditModal(category)}
-                          className="p-1.5 text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-all"
-                          title="Chỉnh sửa danh mục"
-                          aria-label={`Chỉnh sửa danh mục ${category.name}`}
+                          onClick={() => handleOpenEditModal(brand)}
+                          className="p-2 text-slate-600 hover:text-emerald-700 bg-slate-100 hover:bg-emerald-100/80 border border-slate-200/80 rounded-xl transition-all shadow-2xs hover:shadow-xs cursor-pointer active:scale-95 flex items-center justify-center"
+                          title="Chỉnh sửa thương hiệu"
+                          aria-label={`Chỉnh sửa thương hiệu ${brand.name}`}
                         >
                           <Edit2 className="w-4 h-4" />
                         </button>
@@ -387,15 +404,15 @@ export const AdminCategoryPage: React.FC = () => {
                         {/* Nút Toggle Status */}
                         <button
                           type="button"
-                          onClick={() => handleToggleStatus(category)}
+                          onClick={() => handleToggleStatus(brand)}
                           className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all ${
-                            category.isActive
+                            brand.isActive
                               ? 'bg-rose-50 text-rose-600 hover:bg-rose-100'
                               : 'bg-emerald-50 text-emerald-600 hover:bg-emerald-100'
                           }`}
-                          title={category.isActive ? 'Nhấn để ẩn' : 'Nhấn để hiển thị'}
+                          title={brand.isActive ? 'Nhấn để tạm ngưng' : 'Nhấn để kích hoạt'}
                         >
-                          {category.isActive ? 'Ẩn' : 'Bật'}
+                          {brand.isActive ? 'Tắt' : 'Bật'}
                         </button>
                       </div>
                     </td>
@@ -405,12 +422,22 @@ export const AdminCategoryPage: React.FC = () => {
             </table>
           </div>
         )}
+
+        {/* Table Footer Pagination */}
+        <TablePagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalItems={filteredBrands.length}
+          itemsPerPage={pageSize}
+          onPageChange={(page) => setCurrentPage(page)}
+          itemName="thương hiệu"
+        />
       </div>
 
       {/* Modal Thêm/Sửa */}
-      <CategoryModal
+      <BrandModal
         isOpen={isModalOpen}
-        categoryToEdit={categoryToEdit}
+        brandToEdit={brandToEdit}
         onClose={() => setIsModalOpen(false)}
         onSuccess={handleModalSuccess}
       />
@@ -418,4 +445,4 @@ export const AdminCategoryPage: React.FC = () => {
   );
 };
 
-export default AdminCategoryPage;
+export default ManagerBrandPage;

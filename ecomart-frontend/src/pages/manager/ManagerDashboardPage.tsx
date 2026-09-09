@@ -20,8 +20,10 @@ import {
   ShieldAlert,
   Percent,
 } from 'lucide-react';
-import { reportApi } from '../services/reportApi';
-import { useToast } from '../context/ToastContext';
+import { reportApi } from '../../services/reportApi';
+import { useToast } from '../../context/ToastContext';
+import { useAuth } from '../../providers/AuthProvider';
+import { getOpsBasePath } from '../../utils/opsPaths';
 import {
   DashboardSummary,
   RevenueReport,
@@ -34,13 +36,17 @@ import {
   BrandSales,
   CustomerInsights,
   ReviewInsightsResponse,
-} from '../types';
+  CustomerGrowthResponse,
+  TopCustomer,
+} from '../../types';
 
 const formatCurrency = (amount: number): string =>
   new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount || 0);
 
-export const AdminDashboardPage: React.FC = () => {
+export const ManagerDashboardPage: React.FC = () => {
   const { showToast } = useToast();
+  const { user } = useAuth();
+  const opsBase = getOpsBasePath(user?.role);
 
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
@@ -53,6 +59,8 @@ export const AdminDashboardPage: React.FC = () => {
   const [brandSales, setBrandSales] = useState<BrandSales[]>([]);
   const [customerInsights, setCustomerInsights] = useState<CustomerInsights | null>(null);
   const [reviewInsights, setReviewInsights] = useState<ReviewInsightsResponse | null>(null);
+  const [customerGrowth, setCustomerGrowth] = useState<CustomerGrowthResponse | null>(null);
+  const [topCustomers, setTopCustomers] = useState<TopCustomer[]>([]);
 
   // Filters for Revenue Chart
   const [groupBy, setGroupBy] = useState<ReportGroupBy>('MONTH');
@@ -73,6 +81,8 @@ export const AdminDashboardPage: React.FC = () => {
         brandSalesRes,
         insightsRes,
         reviewInsightsRes,
+        growthRes,
+        topCustomersRes,
       ] = await Promise.all([
         reportApi.getDashboardSummary(),
         reportApi.getRevenueReport({ fromDate, toDate, groupBy }),
@@ -84,6 +94,8 @@ export const AdminDashboardPage: React.FC = () => {
         reportApi.getSalesByBrand({ fromDate, toDate }),
         reportApi.getCustomerInsights(),
         reportApi.getReviewInsights(),
+        reportApi.getCustomerGrowth({ fromDate, toDate, groupBy }),
+        reportApi.getTopCustomers(5),
       ]);
 
       if (summaryRes.data) setSummary(summaryRes.data);
@@ -96,6 +108,8 @@ export const AdminDashboardPage: React.FC = () => {
       if (brandSalesRes.data) setBrandSales(brandSalesRes.data);
       if (insightsRes.data) setCustomerInsights(insightsRes.data);
       if (reviewInsightsRes.data) setReviewInsights(reviewInsightsRes.data);
+      if (growthRes.data) setCustomerGrowth(growthRes.data);
+      if (topCustomersRes.data) setTopCustomers(topCustomersRes.data);
     } catch {
       showToast('Không thể tải toàn bộ dữ liệu thống kê.', 'error');
     } finally {
@@ -113,6 +127,11 @@ export const AdminDashboardPage: React.FC = () => {
     return Math.max(...revenueReport.items.map((i) => i.revenue), 1);
   }, [revenueReport]);
 
+  const maxCustomerGrowth = useMemo(() => {
+    if (!customerGrowth?.items || customerGrowth.items.length === 0) return 1;
+    return Math.max(...customerGrowth.items.map((i) => i.newCustomersCount), 1);
+  }, [customerGrowth]);
+
   return (
     <div className="space-y-8 pb-16">
       {/* Header */}
@@ -121,9 +140,6 @@ export const AdminDashboardPage: React.FC = () => {
           <h1 className="text-2xl font-black text-slate-900 tracking-tight">
             Tổng Quan Hệ Thống (Dashboard)
           </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Báo cáo hiệu suất kinh doanh, tồn kho và tác động môi trường EcoMart
-          </p>
         </div>
 
         <button
@@ -241,10 +257,6 @@ export const AdminDashboardPage: React.FC = () => {
                 <TrendingUp className="w-4 h-4 text-emerald-600" />
                 Báo Cáo Doanh Thu Theo Kỳ
               </h2>
-              <p className="text-xs text-slate-400 mt-0.5">
-                Tổng doanh thu kỳ: {formatCurrency(revenueReport?.totalRevenue || 0)} (
-                {revenueReport?.totalCompletedOrders || 0} đơn)
-              </p>
             </div>
 
             {/* Filter controls */}
@@ -433,9 +445,12 @@ export const AdminDashboardPage: React.FC = () => {
               <AlertTriangle className="w-4 h-4 text-amber-500" />
               Cảnh Báo Tồn Kho
             </h2>
-            <span className="text-[10px] text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full font-bold">
-              Tồn &le; 5
-            </span>
+            <Link
+              to={`${opsBase}/inventory`}
+              className="text-[10px] text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full font-bold hover:bg-amber-100"
+            >
+              Tồn &le; 5 · Quản lý kho
+            </Link>
           </div>
 
           {inventoryAlerts.length === 0 ? (
@@ -475,7 +490,7 @@ export const AdminDashboardPage: React.FC = () => {
           <div className="flex items-center gap-2 border-b border-emerald-700/60 pb-3">
             <Leaf className="w-5 h-5 text-emerald-300" />
             <h2 className="text-sm font-bold text-emerald-100">
-              Tác Động Sinh Thái (Eco Impact)
+              Tác Động Sinh Thái
             </h2>
           </div>
 
@@ -513,7 +528,7 @@ export const AdminDashboardPage: React.FC = () => {
               Đơn Hàng Gần Đây
             </h2>
             <Link
-              to="/admin/orders"
+              to={`${opsBase}/orders`}
               className="text-xs font-bold text-emerald-600 hover:text-emerald-700"
             >
               Xem tất cả →
@@ -529,7 +544,7 @@ export const AdminDashboardPage: React.FC = () => {
               {summary.recentOrders.slice(0, 4).map((o) => (
                 <Link
                   key={o.id}
-                  to={`/admin/orders/${o.id}`}
+                  to={`${opsBase}/orders/${o.id}`}
                   className="p-3 rounded-2xl border border-gray-100 hover:border-emerald-300 hover:bg-slate-50/50 transition-all flex items-center justify-between gap-3 text-xs block"
                 >
                   <div className="min-w-0 flex-1">
@@ -550,7 +565,15 @@ export const AdminDashboardPage: React.FC = () => {
                         : 'bg-rose-100 text-rose-800'
                     }`}
                   >
-                    {o.status}
+                    {o.status === 'COMPLETED'
+                      ? 'Hoàn thành'
+                      : o.status === 'CONFIRMED'
+                      ? 'Đã xác nhận'
+                      : o.status === 'PENDING'
+                      ? 'Chờ xác nhận'
+                      : o.status === 'CANCELLED'
+                      ? 'Đã hủy'
+                      : o.status}
                   </span>
                 </Link>
               ))}
@@ -569,11 +592,8 @@ export const AdminDashboardPage: React.FC = () => {
           <div>
             <h2 className="text-lg font-black text-slate-900 tracking-tight flex items-center gap-2">
               <FolderTree className="w-5 h-5 text-emerald-600" />
-              Cơ Cấu Doanh Thu Sinh Thái (Sales Breakdown)
+              Cơ Cấu Doanh Thu Sinh Thái
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Phân bổ tỷ trọng doanh số theo danh mục sản phẩm và thương hiệu đối tác
-            </p>
           </div>
         </div>
 
@@ -657,11 +677,8 @@ export const AdminDashboardPage: React.FC = () => {
         <div>
           <h2 className="text-lg font-black text-slate-900 tracking-tight flex items-center gap-2">
             <UserCheck className="w-5 h-5 text-purple-600" />
-            Sức Khỏe Khách Hàng & Nguy Cơ Rời Bỏ (Customer Retention)
+            Sức Khỏe Khách Hàng & Nguy Cơ Rời Bỏ 
           </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Phân tích tỷ lệ khách hàng mua lại và cảnh báo những khách hàng có nguy cơ rời bỏ nền tảng
-          </p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -680,9 +697,6 @@ export const AdminDashboardPage: React.FC = () => {
                 </span>
                 <Percent className="w-4 h-4 text-purple-400" />
               </div>
-              <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                Tỷ lệ khách hàng đã hoàn thành từ 2 đơn hàng trở lên trên tổng số khách mua hàng.
-              </p>
             </div>
 
             <div className="space-y-2.5 pt-4 border-t border-gray-100 text-xs">
@@ -765,9 +779,6 @@ export const AdminDashboardPage: React.FC = () => {
             <Star className="w-5 h-5 text-amber-500 fill-amber-500" />
             Chỉ Số Hài Lòng Khách Hàng & Đánh Giá Nền Tảng (CSAT Intelligence)
           </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Điểm hài lòng trung bình, phân bổ sao đánh giá và kiểm soát nội dung đánh giá của khách hàng
-          </p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -780,7 +791,7 @@ export const AdminDashboardPage: React.FC = () => {
               <div className="text-4xl font-black mt-2">
                 {reviewInsights?.averagePlatformRating
                   ? reviewInsights.averagePlatformRating.toFixed(1)
-                  : '5.0'}{' '}
+                  : '0.0'}{' '}
                 <span className="text-xl font-normal text-amber-200">/ 5.0</span>
               </div>
             </div>
@@ -789,13 +800,21 @@ export const AdminDashboardPage: React.FC = () => {
                 <Star
                   key={s}
                   className={`w-4 h-4 ${
-                    s <= Math.round(reviewInsights?.averagePlatformRating || 5)
+                    s <= Math.round(reviewInsights?.averagePlatformRating || 0)
                       ? 'fill-white text-white'
                       : 'text-amber-300/40'
                   }`}
                 />
               ))}
-              <span className="ml-1.5 font-bold text-white">Xuất Sắc</span>
+              <span className="ml-1.5 font-bold text-white">
+                {(reviewInsights?.averagePlatformRating || 0) >= 4.5
+                  ? 'Xuất sắc'
+                  : (reviewInsights?.averagePlatformRating || 0) >= 3.5
+                  ? 'Tốt'
+                  : reviewInsights?.totalReviews
+                  ? 'Cần cải thiện'
+                  : 'Chưa có dữ liệu'}
+              </span>
             </div>
           </div>
 
@@ -806,9 +825,9 @@ export const AdminDashboardPage: React.FC = () => {
                 Tỷ Lệ Khách Hài Lòng
               </span>
               <div className="text-3xl font-black text-emerald-600 mt-2">
-                {reviewInsights?.satisfactionRate
+                {reviewInsights?.satisfactionRate != null
                   ? reviewInsights.satisfactionRate.toFixed(1)
-                  : '98.5'}
+                  : '0.0'}
                 %
               </div>
               <p className="text-xs text-slate-500 mt-1">Đánh giá 4-5 sao trên toàn hệ thống</p>
@@ -846,7 +865,7 @@ export const AdminDashboardPage: React.FC = () => {
               </p>
             </div>
             <Link
-              to="/admin/reviews"
+              to={`${opsBase}/reviews`}
               tabIndex={0}
               aria-label="Truy cập trang Quản lý đánh giá"
               className="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-emerald-600 text-white font-bold text-xs text-center transition-colors shadow-sm"
@@ -860,4 +879,4 @@ export const AdminDashboardPage: React.FC = () => {
   );
 };
 
-export default AdminDashboardPage;
+export default ManagerDashboardPage;

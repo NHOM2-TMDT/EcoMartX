@@ -16,10 +16,11 @@ import { usePublicBrands } from '../../hooks/usePublicBrands';
 import { usePublicCertifications } from '../../hooks/usePublicCertifications';
 import { AdminProductModal } from '../../components/product/AdminProductModal';
 import { EcoScoreBadge } from '../../components/product/EcoScoreBadge';
+import { TablePagination } from '../../components/ui/TablePagination';
 import { useToast } from '../../context/ToastContext';
 import { Product, AdminProductFilterParams, CustomAxiosError } from '../../types';
 
-export const AdminProductPage: React.FC = () => {
+export const ManagerProductPage: React.FC = () => {
   const [products, setProducts] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [searchKeyword, setSearchKeyword] = useState<string>('');
@@ -29,6 +30,10 @@ export const AdminProductPage: React.FC = () => {
   const [filterStatus, setFilterStatus] = useState<
     'ALL' | 'VISIBLE' | 'HIDDEN' | 'OUT_OF_STOCK'
   >('ALL');
+
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const pageSize = 10;
 
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
@@ -150,13 +155,27 @@ export const AdminProductPage: React.FC = () => {
   // 5. Lọc danh sách theo Tab trạng thái
   const filteredProducts = useMemo(() => {
     return products.filter((product) => {
+      const stock = product.quantityInStock ?? (product as unknown as { stockQuantity?: number }).stockQuantity ?? 0;
       if (filterStatus === 'ALL') return true;
       if (filterStatus === 'VISIBLE') return product.isVisible;
       if (filterStatus === 'HIDDEN') return !product.isVisible;
-      if (filterStatus === 'OUT_OF_STOCK') return product.quantityInStock <= 0;
+      if (filterStatus === 'OUT_OF_STOCK') return stock <= 0;
       return true;
     });
   }, [products, filterStatus]);
+
+  // Reset về trang 1 khi thay đổi bộ lọc
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [debouncedKeyword, selectedCategory, selectedBrand, filterStatus]);
+
+  // Danh sách hiển thị theo trang
+  const paginatedProducts = useMemo(() => {
+    const startIndex = (currentPage - 1) * pageSize;
+    return filteredProducts.slice(startIndex, startIndex + pageSize);
+  }, [filteredProducts, currentPage, pageSize]);
+
+  const totalPages = Math.ceil(filteredProducts.length / pageSize);
 
   // Helper định dạng tiền VNĐ
   const formatCurrency = (amount: number): string => {
@@ -178,9 +197,6 @@ export const AdminProductPage: React.FC = () => {
             <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
               Quản Lý Sản Phẩm Sinh Thái
             </h1>
-            <p className="text-sm text-slate-500">
-              Quản lý danh mục hàng hóa xanh, chứng nhận sinh thái và kho hàng
-            </p>
           </div>
         </div>
 
@@ -392,10 +408,11 @@ export const AdminProductPage: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 text-sm">
-                {filteredProducts.map((product) => {
+                {paginatedProducts.map((product) => {
                   const primaryImg =
                     product.images?.find((img) => img.isPrimary)?.imageUrl ||
                     product.images?.[0]?.imageUrl ||
+                    product.thumbnailUrl ||
                     'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?w=300';
 
                   return (
@@ -408,7 +425,7 @@ export const AdminProductPage: React.FC = () => {
                         #{product.id}
                       </td>
 
-                      {/* Ảnh & Tên sản phẩm */}
+                      {/* Tên sản phẩm & Hình ảnh */}
                       <td className="py-4 px-4">
                         <div className="flex items-center gap-3">
                           <img
@@ -420,117 +437,108 @@ export const AdminProductPage: React.FC = () => {
                                 'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?w=300';
                             }}
                           />
-                          <div className="max-w-xs">
-                            <p className="font-bold text-slate-900 hover:text-emerald-600 transition-colors line-clamp-2">
+                          <div className="space-y-0.5">
+                            <p className="font-bold text-slate-900 line-clamp-1 hover:text-emerald-600 transition-colors">
                               {product.name}
                             </p>
-                            {product.materialInfo && (
-                              <p className="text-[11px] text-slate-500 truncate mt-0.5">
-                                🌿 {product.materialInfo}
-                              </p>
-                            )}
+                            <p className="text-xs text-slate-400 font-mono">
+                              SKU: {product.sku || `PRD-${product.id}`}
+                            </p>
                           </div>
                         </div>
                       </td>
 
-                      {/* Danh mục & Hãng */}
-                      <td className="py-4 px-4 text-xs">
-                        <span className="inline-block px-2 py-0.5 bg-slate-100 text-slate-700 font-semibold rounded-md mb-1">
-                          {product.category?.name || '---'}
-                        </span>
-                        <p className="text-slate-500 font-medium">
-                          {product.brand?.name || '---'}
-                        </p>
-                      </td>
+                    {/* Danh mục */}
+                    <td className="py-4 px-4 text-xs font-semibold text-slate-600">
+                      {product.category?.name || (product as unknown as { categoryName?: string }).categoryName || '---'}
+                    </td>
 
-                      {/* Giá bán & Giá gốc */}
-                      <td className="py-4 px-4">
-                        <p className="font-extrabold text-emerald-600 text-sm">
-                          {formatCurrency(product.sellingPrice)}
-                        </p>
-                        {product.originalPrice &&
-                          product.originalPrice > product.sellingPrice && (
-                            <p className="text-xs text-slate-400 line-through">
-                              {formatCurrency(product.originalPrice)}
-                            </p>
-                          )}
-                      </td>
+                    {/* Thương hiệu */}
+                    <td className="py-4 px-4 text-xs font-semibold text-slate-600">
+                      {product.brand?.name || (product as unknown as { brandName?: string }).brandName || '---'}
+                    </td>
 
-                      {/* Tồn kho */}
-                      <td className="py-4 px-4 text-center">
-                        <span
-                          className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold ${
-                            product.quantityInStock > 10
-                              ? 'bg-emerald-100 text-emerald-800'
-                              : product.quantityInStock > 0
-                              ? 'bg-amber-100 text-amber-800'
-                              : 'bg-rose-100 text-rose-800'
-                          }`}
-                        >
-                          {product.quantityInStock > 0
-                            ? `${product.quantityInStock} cái`
-                            : 'Hết hàng'}
-                        </span>
-                      </td>
+                    {/* Giá bán */}
+                    <td className="py-4 px-4 font-bold text-emerald-700 text-sm whitespace-nowrap">
+                      {formatCurrency(product.sellingPrice ?? (product as unknown as { price?: number }).price ?? 0)}
+                    </td>
 
-                      {/* Eco-Score */}
-                      <td className="py-4 px-4">
-                        <EcoScoreBadge
-                          score={product.ecoScore}
-                          showLabel={false}
-                          size="sm"
-                        />
-                      </td>
-
-                      {/* Trạng thái hiển thị */}
-                      <td className="py-4 px-4 text-center">
-                        <span
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${
-                            product.isVisible
-                              ? 'bg-emerald-100 text-emerald-700 border border-emerald-200'
-                              : 'bg-rose-100 text-rose-700 border border-rose-200'
-                          }`}
-                        >
+                    {/* Tồn kho */}
+                    <td className="py-4 px-4 text-center">
+                      {(() => {
+                        const stock = product.quantityInStock ?? (product as unknown as { stockQuantity?: number }).stockQuantity ?? 0;
+                        return (
                           <span
-                            className={`w-1.5 h-1.5 rounded-full ${
-                              product.isVisible ? 'bg-emerald-500' : 'bg-rose-500'
+                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold whitespace-nowrap ${
+                              stock <= 0
+                                ? 'bg-rose-100 text-rose-700 border border-rose-200'
+                                : stock <= 10
+                                ? 'bg-amber-100 text-amber-800 border border-amber-200'
+                                : 'bg-slate-100 text-slate-700 border border-gray-200'
                             }`}
-                          />
-                          {product.isVisible ? 'Hiển thị' : 'Đang ẩn'}
+                          >
+                            {stock <= 0 ? 'Hết hàng' : `${stock} món`}
+                          </span>
+                        );
+                      })()}
+                    </td>
+
+                    {/* Điểm EcoScore */}
+                    <td className="py-4 px-4 text-center whitespace-nowrap">
+                      <EcoScoreBadge score={product.ecoScore} showLabel={false} />
+                    </td>
+
+                    {/* Trạng thái hiển thị */}
+                    <td className="py-4 px-4 text-center whitespace-nowrap min-w-[150px]">
+                      <span
+                        className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 shadow-2xs ${
+                          product.isVisible
+                            ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                            : 'bg-rose-100 text-rose-800 border border-rose-200'
+                        }`}
+                      >
+                        <span
+                          className={`w-2 h-2 rounded-full shrink-0 ${
+                            product.isVisible ? 'bg-emerald-500' : 'bg-rose-500'
+                          }`}
+                        />
+                        <span className="whitespace-nowrap tracking-tight">
+                          {product.isVisible ? 'Đang hoạt động' : 'Đang ẩn'}
                         </span>
-                      </td>
+                      </span>
+                    </td>
 
-                      {/* Nút hành động */}
-                      <td className="py-4 px-4 text-right">
-                        <div className="inline-flex items-center gap-1.5">
-                          {/* Nút Sửa */}
-                          <button
-                            type="button"
-                            onClick={() => handleOpenEditModal(product)}
-                            className="p-1.5 text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-all"
-                            title="Chỉnh sửa sản phẩm"
-                            aria-label={`Chỉnh sửa sản phẩm ${product.name}`}
-                          >
-                            <Edit2 className="w-4 h-4" />
-                          </button>
+                    {/* Nút hành động */}
+                    <td className="py-4 px-4 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center gap-1.5">
+                        {/* Nút Sửa */}
+                        <button
+                          type="button"
+                          onClick={() => handleOpenEditModal(product)}
+                          className="p-2 text-slate-600 hover:text-emerald-700 bg-slate-100 hover:bg-emerald-100/80 border border-slate-200/80 rounded-xl transition-all shadow-2xs hover:shadow-xs cursor-pointer active:scale-95 flex items-center justify-center"
+                          title="Chỉnh sửa sản phẩm"
+                          aria-label={`Chỉnh sửa sản phẩm ${product.name}`}
+                        >
+                          <Edit2 className="w-4 h-4" />
+                        </button>
 
-                          {/* Nút Toggle Visibility */}
-                          <button
-                            type="button"
-                            onClick={() => handleToggleVisibility(product)}
-                            className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all ${
-                              product.isVisible
-                                ? 'bg-rose-50 text-rose-600 hover:bg-rose-100'
-                                : 'bg-emerald-50 text-emerald-600 hover:bg-emerald-100'
-                            }`}
-                            title={
-                              product.isVisible ? 'Nhấn để ẩn sản phẩm' : 'Nhấn để hiển thị'
-                            }
-                          >
-                            {product.isVisible ? 'Ẩn' : 'Bật'}
-                          </button>
-                        </div>
-                      </td>
+                        {/* Nút Toggle Visibility */}
+                        <button
+                          type="button"
+                          onClick={() => handleToggleVisibility(product)}
+                          className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all ${
+                            product.isVisible
+                              ? 'bg-rose-50 text-rose-600 hover:bg-rose-100'
+                              : 'bg-emerald-50 text-emerald-600 hover:bg-emerald-100'
+                          }`}
+                          title={
+                            product.isVisible ? 'Nhấn để ẩn sản phẩm' : 'Nhấn để hiển thị'
+                          }
+                        >
+                          {product.isVisible ? 'Ẩn' : 'Bật'}
+                        </button>
+                      </div>
+                    </td>
                     </tr>
                   );
                 })}
@@ -538,6 +546,16 @@ export const AdminProductPage: React.FC = () => {
             </table>
           </div>
         )}
+
+        {/* Table Footer Pagination */}
+        <TablePagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalItems={filteredProducts.length}
+          itemsPerPage={pageSize}
+          onPageChange={(page) => setCurrentPage(page)}
+          itemName="sản phẩm"
+        />
       </div>
 
       {/* Modal Thêm/Sửa Sản phẩm */}
@@ -554,4 +572,4 @@ export const AdminProductPage: React.FC = () => {
   );
 };
 
-export default AdminProductPage;
+export default ManagerProductPage;

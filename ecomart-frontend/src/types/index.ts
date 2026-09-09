@@ -1122,7 +1122,7 @@ export interface UpdateContentPagePayload {
 /**
  * Trạng thái xử lý tin nhắn liên hệ
  */
-export type ContactStatus = 'PENDING' | 'RESOLVED';
+export type ContactStatus = 'NEW' | 'RESOLVED';
 
 /**
  * Tin nhắn liên hệ của khách hàng

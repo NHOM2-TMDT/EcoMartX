@@ -14,12 +14,16 @@ import {
   CreditCard,
 } from 'lucide-react';
 import { orderApi } from '../../services/orderApi';
+import { TablePagination } from '../../components/ui/TablePagination';
 import { useToast } from '../../context/ToastContext';
+import { useAuth } from '../../providers/AuthProvider';
+import { getOpsBasePath } from '../../utils/opsPaths';
 import {
   Order,
   OrderStatus,
   AdminOrderFilterParams,
   PaymentMethod,
+  PaymentStatus,
   CustomAxiosError,
 } from '../../types';
 
@@ -33,11 +37,12 @@ const STATUS_TABS: { value: TabStatus; label: string }[] = [
   { value: 'CANCELLED', label: 'Đã hủy' },
 ];
 
-const PAYMENT_METHOD_OPTS: { value: string; label: string }[] = [
-  { value: '', label: 'Tất cả PTTT' },
-  { value: 'COD', label: 'COD' },
-  { value: 'VNPAY', label: 'VNPay' },
-  { value: 'SEPAY', label: 'SePay' },
+const PAYMENT_STATUS_OPTS: { value: string; label: string }[] = [
+  { value: '', label: 'Tất cả TT' },
+  { value: 'UNPAID', label: 'Chưa thanh toán' },
+  { value: 'PAID', label: 'Đã thanh toán' },
+  { value: 'FAILED', label: 'Thất bại' },
+  { value: 'REFUNDED', label: 'Đã hoàn' },
 ];
 
 const formatCurrency = (amount: number): string =>
@@ -165,16 +170,21 @@ const CancelModal: React.FC<CancelModalProps> = ({ orderId: _orderId, orderCode,
 // =============================================
 // Main Component
 // =============================================
-export const AdminOrderPage: React.FC = () => {
+export const ManagerOrderPage: React.FC = () => {
   const { showToast } = useToast();
+  const { user } = useAuth();
+  const opsBase = getOpsBasePath(user?.role);
 
   const [orders, setOrders] = useState<Order[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [activeTab, setActiveTab] = useState<TabStatus>('ALL');
   const [keyword, setKeyword] = useState<string>('');
   const [paymentMethodFilter, setPaymentMethodFilter] = useState<string>('');
+  const [paymentStatusFilter, setPaymentStatusFilter] = useState<string>('');
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [totalPages, setTotalPages] = useState<number>(1);
+  const [totalItems, setTotalItems] = useState<number>(0);
+  const pageSize = 15;
 
   // Cancel modal
   const [cancelTarget, setCancelTarget] = useState<Order | null>(null);
@@ -186,28 +196,64 @@ export const AdminOrderPage: React.FC = () => {
 
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // Đếm số đơn theo từng trạng thái (hiển thị badge trên tab)
+  const [statusCounts, setStatusCounts] = useState<Record<string, number>>({});
+
+  const fetchStatusCounts = useCallback(async () => {
+    const statuses: Array<OrderStatus | 'ALL'> = ['ALL', 'PENDING', 'CONFIRMED', 'COMPLETED', 'CANCELLED'];
+    try {
+      const results = await Promise.all(
+        statuses.map((s) =>
+          orderApi
+            .adminGetOrders({
+              page: 1,
+              pageSize: 1,
+              status: s === 'ALL' ? undefined : s,
+            })
+            .then((r) => ({
+              status: s,
+              total: r.data?.pagination?.totalItems ?? r.data?.totalElements ?? 0,
+            }))
+        )
+      );
+      const counts: Record<string, number> = {};
+      results.forEach(({ status, total }) => {
+        counts[status] = total;
+      });
+      setStatusCounts(counts);
+    } catch {
+      // silent
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchStatusCounts();
+  }, [fetchStatusCounts]);
+
   const fetchOrders = useCallback(
     async (kw: string = keyword) => {
       setIsLoading(true);
       const params: AdminOrderFilterParams = {
         page: currentPage,
-        pageSize: 15,
+        pageSize,
         keyword: kw || undefined,
         status: activeTab === 'ALL' ? undefined : activeTab,
         paymentMethod: (paymentMethodFilter as PaymentMethod) || undefined,
+        paymentStatus: (paymentStatusFilter as PaymentStatus) || undefined,
       };
       try {
         const res = await orderApi.adminGetOrders(params);
         const data = res.data;
         setOrders(data?.items || data?.content || []);
         setTotalPages(data?.pagination?.totalPages ?? data?.totalPages ?? 1);
+        setTotalItems(data?.pagination?.totalItems ?? data?.totalElements ?? 0);
       } catch {
         showToast('Không thể tải danh sách đơn hàng.', 'error');
       } finally {
         setIsLoading(false);
       }
     },
-    [activeTab, currentPage, keyword, paymentMethodFilter, showToast]
+    [activeTab, currentPage, keyword, paymentMethodFilter, paymentStatusFilter, showToast]
   );
 
   useEffect(() => {
@@ -285,12 +331,15 @@ export const AdminOrderPage: React.FC = () => {
   };
 
   // KPI Cards
-  const kpiStats = useMemo(() => ({
-    total: orders.length,
-    pending: orders.filter((o) => o.status === 'PENDING').length,
-    confirmed: orders.filter((o) => o.status === 'CONFIRMED').length,
-    completed: orders.filter((o) => o.status === 'COMPLETED').length,
-  }), [orders]);
+  const kpiStats = useMemo(
+    () => ({
+      total: statusCounts.ALL || 0,
+      pending: statusCounts.PENDING || 0,
+      confirmed: statusCounts.CONFIRMED || 0,
+      completed: statusCounts.COMPLETED || 0,
+    }),
+    [statusCounts]
+  );
 
   return (
     <>
@@ -307,9 +356,6 @@ export const AdminOrderPage: React.FC = () => {
         {/* Header */}
         <div>
           <h1 className="text-2xl font-extrabold text-slate-900">Quản Lý Đơn Hàng</h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Xem, xác nhận, hoàn thành và hủy đơn hàng của khách hàng
-          </p>
         </div>
 
         {/* KPI Cards */}
@@ -336,20 +382,40 @@ export const AdminOrderPage: React.FC = () => {
         <div className="bg-white border border-gray-200/80 rounded-2xl p-4 shadow-sm space-y-3">
           {/* Tabs */}
           <div className="flex gap-1.5 flex-wrap">
-            {STATUS_TABS.map((tab) => (
-              <button
-                key={tab.value}
-                type="button"
-                onClick={() => handleTabChange(tab.value)}
-                className={`px-3.5 py-2 text-xs font-bold rounded-xl whitespace-nowrap transition-all ${
-                  activeTab === tab.value
-                    ? 'bg-emerald-600 text-white'
-                    : 'text-slate-600 hover:bg-slate-100'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
+            {STATUS_TABS.map((tab) => {
+              const count = statusCounts[tab.value];
+              const isActive = activeTab === tab.value;
+              // Màu badge theo từng trạng thái
+              const badgeClass =
+                tab.value === 'PENDING'
+                  ? isActive ? 'bg-amber-400 text-white' : 'bg-amber-100 text-amber-700'
+                  : tab.value === 'CANCELLED'
+                  ? isActive ? 'bg-rose-400 text-white' : 'bg-rose-100 text-rose-700'
+                  : tab.value === 'CONFIRMED'
+                  ? isActive ? 'bg-blue-300 text-white' : 'bg-blue-100 text-blue-700'
+                  : tab.value === 'COMPLETED'
+                  ? isActive ? 'bg-emerald-300 text-white' : 'bg-emerald-100 text-emerald-700'
+                  : isActive ? 'bg-white/30 text-white' : 'bg-slate-100 text-slate-600';
+              return (
+                <button
+                  key={tab.value}
+                  type="button"
+                  onClick={() => handleTabChange(tab.value)}
+                  className={`flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-xl whitespace-nowrap transition-all ${
+                    isActive
+                      ? 'bg-emerald-600 text-white shadow-sm'
+                      : 'text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  {tab.label}
+                  {tab.value !== 'ALL' && count !== undefined && (
+                    <span className={`min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-extrabold flex items-center justify-center ${badgeClass}`}>
+                      {count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
 
           {/* Search + Payment filter */}
@@ -370,6 +436,15 @@ export const AdminOrderPage: React.FC = () => {
               className="px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-400 min-w-[140px]"
             >
               {PAYMENT_METHOD_OPTS.map((opt) => (
+                <option key={opt.value} value={opt.value}>{opt.label}</option>
+              ))}
+            </select>
+            <select
+              value={paymentStatusFilter}
+              onChange={(e) => { setPaymentStatusFilter(e.target.value); setCurrentPage(1); }}
+              className="px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-400 min-w-[160px]"
+            >
+              {PAYMENT_STATUS_OPTS.map((opt) => (
                 <option key={opt.value} value={opt.value}>{opt.label}</option>
               ))}
             </select>
@@ -484,7 +559,7 @@ export const AdminOrderPage: React.FC = () => {
                               </button>
                             )}
                             <Link
-                              to={`/admin/orders/${order.id}`}
+                              to={`${opsBase}/orders/${order.id}`}
                               className="p-1 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors"
                               aria-label="Xem chi tiết"
                             >
@@ -498,26 +573,14 @@ export const AdminOrderPage: React.FC = () => {
                 </tbody>
               </table>
             </div>
-          </div>
-        )}
-
-        {/* Pagination */}
-        {totalPages > 1 && (
-          <div className="flex items-center justify-center gap-2">
-            {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-              <button
-                key={p}
-                type="button"
-                onClick={() => setCurrentPage(p)}
-                className={`w-9 h-9 rounded-xl text-xs font-bold transition-all ${
-                  currentPage === p
-                    ? 'bg-emerald-600 text-white shadow-md'
-                    : 'bg-white border border-gray-200 text-slate-600 hover:bg-slate-50'
-                }`}
-              >
-                {p}
-              </button>
-            ))}
+            <TablePagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              totalItems={totalItems}
+              itemsPerPage={pageSize}
+              onPageChange={setCurrentPage}
+              itemName="đơn hàng"
+            />
           </div>
         )}
       </div>
@@ -525,4 +588,4 @@ export const AdminOrderPage: React.FC = () => {
   );
 };
 
-export default AdminOrderPage;
+export default ManagerOrderPage;

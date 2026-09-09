@@ -14,16 +14,18 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { reviewApi } from '../../services/reviewApi';
+import { TablePagination } from '../../components/ui/TablePagination';
 import { useToast } from '../../context/ToastContext';
 import { Review, AdminReviewFilterParams, CustomAxiosError } from '../../types';
 
-export const AdminReviewPage: React.FC = () => {
+export const ManagerReviewPage: React.FC = () => {
   const { showToast } = useToast();
 
   const [reviews, setReviews] = useState<Review[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [totalPages, setTotalPages] = useState<number>(1);
+  const [totalItems, setTotalItems] = useState<number>(0);
 
   // Filters
   const [keyword, setKeyword] = useState<string>('');
@@ -52,9 +54,13 @@ export const AdminReviewPage: React.FC = () => {
       try {
         const res = await reviewApi.adminGetReviews(params);
         if (res.data) {
-          setReviews(res.data.items || res.data.content || []);
+          const content = res.data.items || res.data.content || [];
+          setReviews(content);
           setTotalPages(
             res.data.pagination?.totalPages ?? res.data.totalPages ?? 1
+          );
+          setTotalItems(
+            res.data.pagination?.totalItems ?? res.data.totalElements ?? content.length
           );
         }
       } catch {
@@ -137,9 +143,6 @@ export const AdminReviewPage: React.FC = () => {
           <h1 className="text-2xl font-black text-slate-900 tracking-tight">
             Quản Lý Đánh Giá Sản Phẩm
           </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Kiểm duyệt nhận xét và quản lý hiển thị đánh giá từ người dùng
-          </p>
         </div>
 
         <button
@@ -366,25 +369,15 @@ export const AdminReviewPage: React.FC = () => {
           </div>
         )}
 
-        {/* Pagination */}
-        {totalPages > 1 && (
-          <div className="flex items-center justify-center gap-2 p-4 border-t border-gray-100">
-            {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-              <button
-                key={p}
-                type="button"
-                onClick={() => setCurrentPage(p)}
-                className={`w-8 h-8 rounded-xl text-xs font-bold transition-all ${
-                  currentPage === p
-                    ? 'bg-emerald-600 text-white shadow-sm'
-                    : 'bg-white border border-gray-200 text-slate-600 hover:bg-slate-50'
-                }`}
-              >
-                {p}
-              </button>
-            ))}
-          </div>
-        )}
+        {/* Table Footer Pagination */}
+        <TablePagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalItems={totalItems}
+          itemsPerPage={12}
+          onPageChange={(page) => setCurrentPage(page)}
+          itemName="đánh giá"
+        />
       </div>
 
       {/* Review Detail Modal */}
@@ -550,4 +543,4 @@ const ReviewDetailModal: React.FC<ReviewDetailModalProps> = ({
   );
 };
 
-export default AdminReviewPage;
+export default ManagerReviewPage;

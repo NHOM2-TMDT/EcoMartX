@@ -15,6 +15,8 @@ import {
 } from 'lucide-react';
 import { orderApi } from '../../services/orderApi';
 import { useToast } from '../../context/ToastContext';
+import { useAuth } from '../../providers/AuthProvider';
+import { getOpsBasePath } from '../../utils/opsPaths';
 import { Order, OrderStatus, PaymentStatus, CustomAxiosError } from '../../types';
 
 const formatCurrency = (amount: number): string =>
@@ -120,10 +122,12 @@ const CancelModal: React.FC<CancelModalProps> = ({ orderCode, onConfirm, onClose
   );
 };
 
-export const AdminOrderDetailPage: React.FC = () => {
+export const ManagerOrderDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { showToast } = useToast();
+  const { user } = useAuth();
+  const opsBase = getOpsBasePath(user?.role);
 
   const [order, setOrder] = useState<Order | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -542,4 +546,4 @@ export const AdminOrderDetailPage: React.FC = () => {
   );
 };
 
-export default AdminOrderDetailPage;
+export default ManagerOrderDetailPage;

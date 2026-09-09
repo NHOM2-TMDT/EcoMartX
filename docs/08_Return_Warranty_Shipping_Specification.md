@@ -290,11 +290,18 @@ Thay đổi `SecurityConfig`: customer endpoints phải `authenticated()` và op
 
 ### Phase 2 — Shipping
 
-- [ ] Tạo `ShippingProvider` interface, `MockShippingProvider`, request/response contracts và adapter boundary cho provider tương lai.
-- [ ] Quote phí/ETA ở checkout, snapshot ở order/shipment, cập nhật payment amount.
-- [ ] Tạo operation endpoints/state transition shipment; sửa admin/customer order response và frontend timeline/tracking.
-- [ ] Sau khi service chỉ cho phép `DELIVERED → COMPLETED`, thêm migration mới để enforce `shipped_at`/`delivered_at`; không đưa CHECK này vào Phase 1 vì flow cũ vẫn là `CONFIRMED → COMPLETED`.
-- [ ] Cập nhật order cancel rules và tests cho `CONFIRMED`, `SHIPPING`, `DELIVERY_FAILED`.
+- [x] Tạo `ShippingProvider` interface, `MockShippingProvider`, request/response contracts và adapter boundary cho provider tương lai (đã có từ Phase 1).
+- [x] Quote phí/ETA ở checkout, snapshot ở order/shipment, cập nhật payment amount.
+- [x] Tạo operation endpoints/state transition shipment; sửa admin/customer order response và frontend timeline/tracking.
+- [x] Sau khi service chỉ cho phép `DELIVERED → COMPLETED`, thêm migration mới **V4** để enforce `shipped_at`/`delivered_at`.
+- [x] Cập nhật order cancel rules và tests cho `CONFIRMED`, `SHIPPING`, `DELIVERY_FAILED`.
+
+**Quyết định đã chốt trong Phase 2 (lấp các mục còn mở ở Phase 0):**
+
+- **Shipping fee config (SHIP-06):** đọc từ `store_settings` — `shippingFixedFee`, `shippingFreeThreshold` (chưa seed → chưa cấu hình threshold → luôn miễn phí), `shippingEtaDays` (mặc định 3). `MockShippingProviderAdapter` đọc config với default miễn phí toàn quốc, giữ nguyên UX hiện tại. Admin đổi qua `PATCH /api/v1/admin/settings` + UI `AdminSettingsPage` (3 key nằm trong `ALLOWED_SETTING_KEYS`).
+- **UX `DELIVERED → COMPLETED`:** thao tác thủ công của Manager/Admin (giữ nút Hoàn Thành hiện có, chỉ hiển thị khi đơn `DELIVERED`).
+- **Customer hủy đơn:** cho phép ở `PENDING` và `CONFIRMED` (SHIP-02 / state machine §4.1); sau `SHIPPING` không hủy theo flow thông thường.
+- **Migration:** `V4__enforce_shipping_timestamp_constraints.sql` thêm lại 2 CHECK `ck_orders_shipped_data`/`ck_orders_delivered_data` (V3 đã gỡ tạm); đơn `COMPLETED` cũ được backfill `shipped_at = delivered_at = completed_at` nếu thiếu.
 
 ### Phase 3 — Return and manual refund
 

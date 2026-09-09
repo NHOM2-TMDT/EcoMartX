@@ -10,4 +10,6 @@ import java.util.List;
 public interface ShipmentRepository extends JpaRepository<Shipment, Long> {
 
     List<Shipment> findByOrderId(Long orderId);
+
+    List<Shipment> findByOrderIdOrderByCreatedAtAsc(Long orderId);
 }

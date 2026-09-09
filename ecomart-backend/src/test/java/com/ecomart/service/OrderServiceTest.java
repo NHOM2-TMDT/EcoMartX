@@ -10,21 +10,29 @@ import com.ecomart.entity.*;
 import com.ecomart.entity.enums.OrderStatus;
 import com.ecomart.entity.enums.PaymentMethod;
 import com.ecomart.entity.enums.PaymentStatus;
+import com.ecomart.entity.enums.ShipmentStatus;
+import com.ecomart.entity.enums.ShipmentType;
+import com.ecomart.entity.enums.ShippingProvider;
 import com.ecomart.exception.ConflictException;
 import com.ecomart.exception.ForbiddenException;
 import com.ecomart.exception.ResourceNotFoundException;
 import com.ecomart.exception.UnprocessableEntityException;
 import com.ecomart.repository.*;
 import com.ecomart.service.impl.OrderServiceImpl;
+import com.ecomart.service.shipping.ShippingProviderAdapter;
+import com.ecomart.service.shipping.ShippingQuote;
+import com.ecomart.service.shipping.ShippingQuoteRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -55,6 +63,10 @@ class OrderServiceTest {
     private InventoryRepository inventoryRepository;
     @Mock
     private PaymentService paymentService;
+    @Mock
+    private ShipmentRepository shipmentRepository;
+    @Mock
+    private ShippingProviderAdapter shippingProviderAdapter;
 
     @InjectMocks
     private OrderServiceImpl orderService;
@@ -125,6 +137,7 @@ class OrderServiceTest {
     @Test
     @DisplayName("Đặt hàng COD thành công: trừ tồn kho, xóa giỏ hàng, paymentUrl = null")
     void createOrder_Success_COD() {
+        stubFreeQuote();
         CreateOrderRequest request = CreateOrderRequest.builder()
                 .addressId(10L)
                 .paymentMethod(PaymentMethod.COD)
@@ -144,11 +157,18 @@ class OrderServiceTest {
         assertThat(inventory.getQuantity()).isEqualTo(8); // 10 - 2 = 8
         verify(inventoryRepository, times(1)).save(inventory);
         verify(cartItemRepository, times(1)).deleteAllByCartId(1L);
+        // SHIP-04: shipment CREATED được tạo cùng đơn
+        ArgumentCaptor<Shipment> shipmentCaptor = ArgumentCaptor.forClass(Shipment.class);
+        verify(shipmentRepository).save(shipmentCaptor.capture());
+        assertThat(shipmentCaptor.getValue().getStatus()).isEqualTo(ShipmentStatus.CREATED);
+        assertThat(shipmentCaptor.getValue().getShipmentType()).isEqualTo(ShipmentType.DELIVERY);
+        assertThat(shipmentCaptor.getValue().getProvider()).isEqualTo(ShippingProvider.MOCK);
     }
 
     @Test
-    @DisplayName("Đặt hàng thiết lập subtotalAmount = tổng lineTotal, shippingFee = 0, totalAmount = subtotal + shippingFee")
+    @DisplayName("Đặt hàng thiết lập subtotalAmount = tổng lineTotal, shippingFee từ quote, totalAmount = subtotal + shippingFee")
     void createOrder_SetsSubtotalAndShippingFee_WithTotalAmountInvariant() {
+        stubFreeQuote();
         CreateOrderRequest request = CreateOrderRequest.builder()
                 .addressId(10L)
                 .paymentMethod(PaymentMethod.COD)
@@ -166,14 +186,38 @@ class OrderServiceTest {
         // cartItem quantity = 2 x sellingPrice 200000 => subtotal = 400000
         assertThat(response.getOrder().getSubtotalAmount()).isEqualByComparingTo("400000");
         assertThat(response.getOrder().getShippingFee()).isEqualByComparingTo("0");
+        assertThat(response.getOrder().getEstimatedDeliveryAt()).isNotNull();
         assertThat(response.getOrder().getTotalAmount())
                 .isEqualByComparingTo(response.getOrder().getSubtotalAmount()
                         .add(response.getOrder().getShippingFee()));
     }
 
     @Test
+    @DisplayName("Đặt hàng snapshot shippingFee từ quote (fee > 0 khi cấu hình): totalAmount = subtotal + shippingFee")
+    void createOrder_SnapshotsShippingFeeFromQuote_WhenFeeGreaterThanZero() {
+        when(shippingProviderAdapter.quote(any(ShippingQuoteRequest.class)))
+                .thenReturn(new ShippingQuote(ShippingProvider.MOCK, BigDecimal.valueOf(25000), LocalDateTime.now().plusDays(2)));
+        CreateOrderRequest request = CreateOrderRequest.builder()
+                .addressId(10L)
+                .paymentMethod(PaymentMethod.COD)
+                .build();
+
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(addressRepository.findById(10L)).thenReturn(Optional.of(address));
+        when(cartRepository.findByUserId(1L)).thenReturn(Optional.of(cart));
+        when(inventoryRepository.findByProductId(100L)).thenReturn(Optional.of(inventory));
+        when(orderRepository.save(any(Order.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        CreateOrderResponse response = orderService.createOrder(1L, request);
+
+        assertThat(response.getOrder().getShippingFee()).isEqualByComparingTo("25000");
+        assertThat(response.getOrder().getTotalAmount()).isEqualByComparingTo("425000"); // 400000 + 25000
+    }
+
+    @Test
     @DisplayName("Đặt hàng VNPay thành công: tạo PaymentTransaction và sinh paymentUrl")
     void createOrder_Success_VNPAY() {
+        stubFreeQuote();
         CreateOrderRequest request = CreateOrderRequest.builder()
                 .addressId(10L)
                 .paymentMethod(PaymentMethod.VNPAY)
@@ -262,8 +306,17 @@ class OrderServiceTest {
     }
 
     @Test
-    @DisplayName("Khách hàng hủy đơn PENDING thành công: hoàn tồn kho")
+    @DisplayName("Khách hàng hủy đơn PENDING thành công: hoàn tồn kho + hủy shipment CREATED")
     void cancelCustomerOrder_Success_RestoresStock() {
+        Shipment createdShipment = Shipment.builder()
+                .id(1L)
+                .order(order)
+                .shipmentType(ShipmentType.DELIVERY)
+                .provider(ShippingProvider.MOCK)
+                .shippingFee(BigDecimal.ZERO)
+                .status(ShipmentStatus.CREATED)
+                .build();
+        when(shipmentRepository.findByOrderId(1000L)).thenReturn(new ArrayList<>(List.of(createdShipment)));
         when(orderRepository.findById(1000L)).thenReturn(Optional.of(order));
         when(inventoryRepository.findByProductId(100L)).thenReturn(Optional.of(inventory));
         when(orderRepository.save(any(Order.class))).thenReturn(order);
@@ -274,18 +327,37 @@ class OrderServiceTest {
         assertThat(order.getStatus()).isEqualTo(OrderStatus.CANCELLED);
         assertThat(order.getCancellationReason()).isEqualTo("Khách hàng hủy đơn");
         assertThat(inventory.getQuantity()).isEqualTo(12); // 10 + 2 = 12
+        assertThat(createdShipment.getStatus()).isEqualTo(ShipmentStatus.CANCELLED);
+        verify(inventoryRepository, times(1)).save(inventory);
+        verify(shipmentRepository, times(1)).save(createdShipment);
+    }
+
+    @Test
+    @DisplayName("Khách hàng hủy đơn CONFIRMED thành công (SHIP-02): hoàn tồn kho + hủy shipment CREATED")
+    void cancelCustomerOrder_Success_FromConfirmed() {
+        order.setStatus(OrderStatus.CONFIRMED);
+        order.setConfirmedAt(LocalDateTime.now());
+        when(orderRepository.findById(1000L)).thenReturn(Optional.of(order));
+        when(inventoryRepository.findByProductId(100L)).thenReturn(Optional.of(inventory));
+        when(orderRepository.save(any(Order.class))).thenReturn(order);
+
+        OrderResponse response = orderService.cancelCustomerOrder(1L, 1000L);
+
+        assertThat(response).isNotNull();
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.CANCELLED);
+        assertThat(inventory.getQuantity()).isEqualTo(12);
         verify(inventoryRepository, times(1)).save(inventory);
     }
 
     @Test
-    @DisplayName("Ném 409 khi khách hàng hủy đơn đã CONFIRMED")
-    void cancelCustomerOrder_Throws409_WhenNotPending() {
-        order.setStatus(OrderStatus.CONFIRMED);
+    @DisplayName("Ném 409 khi khách hàng hủy đơn đang giao hàng (SHIPPING)")
+    void cancelCustomerOrder_Throws409_WhenShipping() {
+        order.setStatus(OrderStatus.SHIPPING);
         when(orderRepository.findById(1000L)).thenReturn(Optional.of(order));
 
         assertThatThrownBy(() -> orderService.cancelCustomerOrder(1L, 1000L))
                 .isInstanceOf(ConflictException.class)
-                .hasMessageContaining("Chỉ có thể hủy đơn hàng khi đang ở trạng thái Chờ xác nhận");
+                .hasMessageContaining("Chỉ có thể hủy đơn hàng khi đang ở trạng thái Chờ xác nhận (PENDING) hoặc Đã xác nhận (CONFIRMED)");
     }
 
     @Test
@@ -314,7 +386,7 @@ class OrderServiceTest {
     }
 
     @Test
-    @DisplayName("Admin hủy đơn kèm lý do thành công: hoàn tồn kho")
+    @DisplayName("Admin hủy đơn kèm lý do thành công: hoàn tồn kho + hủy shipment CREATED")
     void cancelAdminOrder_Success_RestoresStock() {
         AdminCancelOrderRequest request = AdminCancelOrderRequest.builder().cancellationReason("Hết hàng đột xuất").build();
 
@@ -332,9 +404,11 @@ class OrderServiceTest {
     }
 
     @Test
-    @DisplayName("Admin hoàn thành đơn CONFIRMED COD: tự động gán paymentStatus = PAID")
-    void completeOrder_Success_SetsCODAsPaid() {
-        order.setStatus(OrderStatus.CONFIRMED);
+    @DisplayName("Admin hoàn thành đơn DELIVERED COD: tự động gán paymentStatus = PAID (SHIP-08)")
+    void completeOrder_Success_FromDelivered_SetsCODAsPaid() {
+        order.setStatus(OrderStatus.DELIVERED);
+        order.setShippedAt(LocalDateTime.now().minusDays(1));
+        order.setDeliveredAt(LocalDateTime.now());
         when(orderRepository.findById(1000L)).thenReturn(Optional.of(order));
         when(orderRepository.save(any(Order.class))).thenReturn(order);
 
@@ -344,6 +418,17 @@ class OrderServiceTest {
         assertThat(order.getStatus()).isEqualTo(OrderStatus.COMPLETED);
         assertThat(order.getPaymentStatus()).isEqualTo(PaymentStatus.PAID);
         assertThat(order.getPaidAt()).isNotNull();
+    }
+
+    @Test
+    @DisplayName("Ném 409 khi hoàn thành đơn chưa giao (CONFIRMED → COMPLETED bị chặn)")
+    void completeOrder_Throws409_WhenNotDelivered() {
+        order.setStatus(OrderStatus.CONFIRMED);
+        when(orderRepository.findById(1000L)).thenReturn(Optional.of(order));
+
+        assertThatThrownBy(() -> orderService.completeOrder(1000L))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("Chỉ có thể hoàn thành đơn hàng đã giao (DELIVERED)");
     }
 
     @Test
@@ -362,5 +447,10 @@ class OrderServiceTest {
 
         assertThat(response).isNotNull();
         assertThat(order.getPaymentStatus()).isEqualTo(PaymentStatus.REFUNDED);
+    }
+
+    private void stubFreeQuote() {
+        when(shippingProviderAdapter.quote(any(ShippingQuoteRequest.class)))
+                .thenReturn(new ShippingQuote(ShippingProvider.MOCK, BigDecimal.ZERO, LocalDateTime.now().plusDays(3)));
     }
 }

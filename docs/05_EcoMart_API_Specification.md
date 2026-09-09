@@ -179,6 +179,20 @@ Ví dụ phản hồi danh sách:
       "canReview": false
     }
   ],
+  "shipments": [
+    {
+      "id": 7001,
+      "orderId": 1001,
+      "shipmentType": "DELIVERY",
+      "provider": "MOCK",
+      "trackingCode": "EM-TRACK-00001",
+      "shippingFee": 0,
+      "status": "SHIPPED",
+      "estimatedDeliveryAt": "2026-08-02T10:00:00Z",
+      "shippedAt": "2026-07-31T09:00:00Z",
+      "deliveredAt": null
+    }
+  ],
   "cancellationReason": null,
   "orderedAt": "2026-07-30T10:00:00Z",
   "confirmedAt": null,
@@ -188,7 +202,7 @@ Ví dụ phản hồi danh sách:
 }
 ```
 
-> **Bất biến tiền tệ (SHIP-07, doc 08):** `totalAmount = subtotalAmount + shippingFee`. Ở Phase 1 `shippingFee = 0` nên `totalAmount = subtotalAmount`; quote phí/ETA từ `ShippingProviderAdapter` được nối vào checkout ở Phase 2. `shippingFee`, `subtotalAmount`, `totalAmount` dùng `NUMERIC(14,2)`/BigDecimal.
+> **Bất biến tiền tệ (SHIP-07, doc 08):** `totalAmount = subtotalAmount + shippingFee`. `shippingFee`/`estimatedDeliveryAt` được snapshot từ `ShippingProviderAdapter` ngay tại checkout (Phase 2); `shippingFee`, `subtotalAmount`, `totalAmount` dùng `NUMERIC(14,2)`/BigDecimal. `shipments` là danh sách shipment của đơn (mỗi phần tử xem mô hình `Shipment` ở §6.7).
 
 ### 3.3. PaymentTransaction
 
@@ -613,8 +627,9 @@ Sản phẩm phải đang hiển thị, số lượng phải lớn hơn 0 và kh
 | POST | `/api/v1/orders` | Tạo đơn hàng từ giỏ hàng với phương thức COD, VNPay hoặc SePay. | 201 |
 | GET | `/api/v1/orders` | Lấy đơn hàng của Customer đang đăng nhập. | 200 |
 | GET | `/api/v1/orders/{orderId}` | Lấy chi tiết đơn thuộc Customer. | 200 |
-| POST | `/api/v1/orders/{orderId}/cancel` | Hủy đơn thuộc Customer khi đang Chờ xác nhận. | 200 |
+| POST | `/api/v1/orders/{orderId}/cancel` | Hủy đơn thuộc Customer khi đang `PENDING` hoặc `CONFIRMED` (SHIP-02). | 200 |
 | POST | `/api/v1/orders/{orderId}/retry-payment` | Tạo lại giao dịch thanh toán cho đơn online chưa thanh toán/thất bại. | 200 |
+| GET | `/api/v1/orders/{orderId}/shipments` | Lấy danh sách shipment/tracking/ETA của đơn (chỉ đơn của chính mình). | 200 |
 
 
 
@@ -673,7 +688,7 @@ API phải thực hiện trong một giao dịch:
 {}
 ```
 
-Customer không gửi lý do hủy trong phạm vi hiện tại. API phải tự gán `cancellationReason = "Khách hàng hủy đơn"` trong cùng transaction để đáp ứng ràng buộc dữ liệu và lưu vết nghiệp vụ. API chỉ thành công khi đơn thuộc Customer và đang `PENDING`; sau đó trạng thái chuyển sang `CANCELLED`, tồn kho được hoàn lại đúng một lần. Nếu `paymentStatus = PAID`, API chỉ ghi nhận đơn cần hoàn tiền (Admin xử lý thủ công), không tự động gọi API hoàn tiền của cổng thanh toán.
+Customer không gửi lý do hủy trong phạm vi hiện tại. API phải tự gán `cancellationReason = "Khách hàng hủy đơn"` trong cùng transaction để đáp ứng ràng buộc dữ liệu và lưu vết nghiệp vụ. API chỉ thành công khi đơn thuộc Customer và đang `PENDING` hoặc `CONFIRMED` (SHIP-02); sau đó trạng thái chuyển sang `CANCELLED`, tồn kho được hoàn lại đúng một lần và shipment `CREATED` bị hủy (`CANCELLED`). Nếu `paymentStatus = PAID`, API chỉ ghi nhận đơn cần hoàn tiền (Admin xử lý thủ công), không tự động gọi API hoàn tiền của cổng thanh toán.
 
 `POST /orders/{orderId}/retry-payment`
 
@@ -698,6 +713,48 @@ Chỉ áp dụng khi đơn đang `PENDING`, `paymentMethod` khác `COD` và `pay
 ```
 
 Hệ thống tự suy ra `productId` từ `orderItemId`. API trả về `422` nếu order item không thuộc đơn `COMPLETED` của Customer hoặc đã có review.
+
+### 6.7. Vận chuyển (Shipping API — Phase 2)
+
+| Method | Endpoint | Mô tả | Thành công |
+|---|---|---|---:|
+| GET | `/api/v1/shipping/quote?addressId={id}` | Quote phí giao hàng + ETA theo địa chỉ và giỏ hàng hiện tại của Customer (SHIP-06/07). | 200 |
+| GET | `/api/v1/orders/{orderId}/shipments` | Danh sách shipment/tracking/ETA của đơn (chỉ đơn của chính mình). | 200 |
+
+`GET /api/v1/shipping/quote?addressId=10`
+
+```json
+{
+  "success": true,
+  "data": {
+    "provider": "MOCK",
+    "shippingFee": 0,
+    "estimatedDeliveryAt": "2026-08-02T10:00:00Z"
+  }
+}
+```
+
+Phí do backend tính từ `store_settings` (`shippingFixedFee`, `shippingFreeThreshold`, `shippingEtaDays`); mặc định miễn phí toàn quốc. `POST /orders` luôn **re-quote phía server** và snapshot `shippingFee`/`estimatedDeliveryAt` vào Order + tạo `Shipment` `CREATED` — không tin giá trị fee từ client.
+
+Mô hình `Shipment` (mỗi phần tử trong `OrderResponse.shipments` / response của các endpoint admin):
+
+```json
+{
+  "id": 7001,
+  "orderId": 1001,
+  "shipmentType": "DELIVERY",
+  "provider": "MOCK",
+  "trackingCode": "EM-TRACK-00001",
+  "shippingFee": 0,
+  "status": "SHIPPED",
+  "estimatedDeliveryAt": "2026-08-02T10:00:00Z",
+  "shippedAt": "2026-07-31T09:00:00Z",
+  "deliveredAt": null,
+  "createdAt": "2026-07-30T10:05:00Z"
+}
+```
+
+`ShipmentStatus`: `CREATED → SHIPPED → DELIVERED`; nhánh `SHIPPED → DELIVERY_FAILED → SHIPPED` (giao lại); `CANCELLED` chỉ hợp lệ trước `SHIPPED`.
 
 ### 6.6. Payment Gateway Webhook API
 
@@ -806,8 +863,9 @@ Không có endpoint xóa cứng danh mục hoặc thương hiệu.
 | GET | `/api/v1/admin/orders/{orderId}` | Chi tiết đơn hàng, gồm lịch sử `paymentTransactions`. | 200 |
 | POST | `/api/v1/admin/orders/{orderId}/confirm` | Xác nhận đơn `PENDING`. | 200 |
 | POST | `/api/v1/admin/orders/{orderId}/cancel` | Hủy đơn `PENDING` hoặc `CONFIRMED`. | 200 |
-| POST | `/api/v1/admin/orders/{orderId}/complete` | Hoàn thành đơn `CONFIRMED`. | 200 |
+| POST | `/api/v1/admin/orders/{orderId}/complete` | Hoàn thành đơn `DELIVERED` (SHIP-01; COD set `PAID`). | 200 |
 | PATCH | `/api/v1/admin/orders/{orderId}/payment-status` | Cập nhật thủ công trạng thái thanh toán thành `REFUNDED`. | 200 |
+| POST | `/api/v1/admin/orders/{orderId}/shipments` | Tạo shipment giao hàng cho đơn `CONFIRMED` chưa có shipment (đơn mới tự tạo ở checkout). | 201 |
 
 `POST /api/v1/admin/orders/{orderId}/cancel`
 
@@ -829,9 +887,34 @@ Quy tắc xử lý:
 |---|---|---|---|---|
 | `/confirm` | `PENDING` | COD, hoặc online `paymentStatus = PAID` | `CONFIRMED` | Lưu `confirmedAt`. |
 | `/cancel` | `PENDING`, `CONFIRMED` | Bất kỳ | `CANCELLED` | Bắt buộc lý do; hoàn tồn kho đúng một lần. |
-| `/complete` | `CONFIRMED` | Bất kỳ | `COMPLETED` | Lưu `completedAt`; đơn COD auto set `PAID`. Đơn được tính doanh thu. |
+| `/complete` | `DELIVERED` | Bất kỳ | `COMPLETED` | Lưu `completedAt`; đơn COD auto set `PAID`. Đơn được tính doanh thu. |
 
 Nếu trạng thái hiện tại không phù hợp, hoặc `/confirm` được gọi cho đơn online khi `paymentStatus ≠ PAID`, API trả về `409`.
+
+#### 7.5.1. Quản lý vận chuyển (Shipment — Phase 2)
+
+| Method | Endpoint | Mô tả | Thành công |
+|---|---|---|---:|
+| POST | `/api/v1/admin/orders/{orderId}/shipments` | Tạo shipment `CREATED` (quote mock) cho đơn `CONFIRMED` chưa có shipment giao hàng. | 201 |
+| PATCH | `/api/v1/admin/shipments/{shipmentId}` | Cập nhật provider/tracking code/ETA — chỉ khi shipment đang `CREATED`. | 200 |
+| POST | `/api/v1/admin/shipments/{shipmentId}/ship` | Bàn giao vận chuyển: shipment `CREATED → SHIPPED`, đơn `CONFIRMED → SHIPPING` (tracking code bắt buộc → `422` nếu thiếu). | 200 |
+| POST | `/api/v1/admin/shipments/{shipmentId}/deliver` | Xác nhận đã giao: shipment `SHIPPED → DELIVERED`, đơn `SHIPPING → DELIVERED` (`deliveredAt ≥ shippedAt`). | 200 |
+| POST | `/api/v1/admin/shipments/{shipmentId}/delivery-failed` | Ghi nhận giao thất bại: shipment → `DELIVERY_FAILED`, đơn → `DELIVERY_FAILED`. | 200 |
+| POST | `/api/v1/admin/shipments/{shipmentId}/retry` | Giao lại: shipment `DELIVERY_FAILED → SHIPPED`, đơn → `SHIPPING` (tái sử dụng shipment). | 200 |
+
+Payload `PATCH /admin/shipments/{shipmentId}`:
+
+```json
+{ "trackingCode": "EM-TRACK-00001", "estimatedDeliveryAt": "2026-08-02T10:00:00Z" }
+```
+
+Payload `POST .../ship` (tùy chọn — dùng mã đã lưu nếu bỏ trống):
+
+```json
+{ "trackingCode": "EM-TRACK-00001" }
+```
+
+Mọi transition sai trạng thái → `409`. Authorization: nhóm `ADMIN`/`MANAGER` (matcher `/api/v1/admin/shipments/**`).
 
 ### 7.6. Quản lý đánh giá
 
@@ -998,11 +1081,16 @@ Payload:
   "storePhone": "0281234567",
   "storeEmail": "contact@ecomart.vn",
   "storeAddress": "12 Đường A, Phường B, Quận C, TP. Hồ Chí Minh",
-  "mapEmbedUrl": "https://www.google.com/maps/embed?..."
+  "mapEmbedUrl": "https://www.google.com/maps/embed?...",
+  "shippingFixedFee": "25000",
+  "shippingFreeThreshold": "500000",
+  "shippingEtaDays": "3"
 }
 ```
 
-Chỉ gửi các key cần cập nhật. Đọc cấu hình cửa hàng thực hiện qua endpoint công khai `GET /api/v1/settings`; controller admin hiện chỉ cung cấp thao tác `PATCH`.
+Chỉ gửi các key cần cập nhật. Đọc cấu hình cửa hàng thực hiện qua endpoint công khai `GET /api/v1/settings`; controller admin hiện chỉ cung cấp thao tác `PATCH`. `shippingFixedFee`, `shippingFreeThreshold`, `shippingEtaDays` là config phí giao hàng (SHIP-06) đọc bởi `MockShippingProviderAdapter`; để trống `shippingFreeThreshold` = luôn miễn phí.
+
+**Validation server-side (bắt buộc, không tin client):** `shippingFixedFee`/`shippingFreeThreshold` phải là số không âm, tối đa 2 chữ số thập phân; `shippingEtaDays` phải là số nguyên trong khoảng 1–30. Vi phạm → `400 Bad Request` (message tiếng Việt rõ ràng), **không persist bất kỳ key nào** (validate toàn bộ trước khi ghi). Rỗng/null = dùng default. Ngoài ra `MockShippingProviderAdapter` còn phòng thủ khi config bị sửa trực tiếp DB: fee âm được kẹp về 0, ETA kẹp trong 1–30.
 
 
 
@@ -1017,7 +1105,10 @@ Chỉ gửi các key cần cập nhật. Đọc cấu hình cửa hàng thực h
 | 3 phương thức thanh toán | `POST /orders` chỉ nhận `paymentMethod` là `COD`, `VNPAY` hoặc `SEPAY`. |
 | Xác thực webhook trước khi cập nhật thanh toán | `POST /payments/vnpay/ipn`, `POST /payments/sepay/webhook` từ chối và không cập nhật dữ liệu nếu chữ ký/checksum sai. |
 | Chỉ xác nhận đơn online đã thanh toán | `POST /admin/orders/{orderId}/confirm` trả `409` nếu đơn online có `paymentStatus ≠ PAID`. |
-| Customer chỉ hủy đơn chưa xác nhận | `POST /orders/{orderId}/cancel` chỉ chấp nhận `PENDING`. |
+| Customer chỉ hủy đơn chưa giao | `POST /orders/{orderId}/cancel` chấp nhận `PENDING` và `CONFIRMED` (SHIP-02); sau `SHIPPING` không hủy theo flow thông thường. |
+| Chỉ hoàn thành đơn đã giao | `POST /admin/orders/{orderId}/complete` chỉ chấp nhận `DELIVERED` (SHIP-01). |
+| Phí ship snapshot tại checkout | `POST /orders` quote phía server và lưu `shippingFee`; `totalAmount = subtotalAmount + shippingFee` (SHIP-07). |
+| Shipment luôn có trạng thái hợp lệ | Mọi transition shipment sai predecessor trả `409`; tracking code bắt buộc khi bàn giao (SHIP-04, §8.1). |
 | Hủy đơn hoàn tồn kho | Endpoint hủy đơn của Customer/Admin phải hoàn tồn kho trong cùng giao dịch. |
 | Hoàn tiền thủ công | `PATCH /admin/orders/{orderId}/payment-status` chỉ ghi nhận `REFUNDED`, không tự gọi API hoàn tiền cổng thanh toán. |
 | Chỉ khách đã mua được đánh giá | `POST /reviews` xác thực `orderItemId` thuộc đơn `COMPLETED` của Customer. |

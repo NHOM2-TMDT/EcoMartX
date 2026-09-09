@@ -15,4 +15,9 @@ public class StoreSettingsResponse {
     private String storeEmail;
     private String storeAddress;
     private String mapEmbedUrl;
+
+    // Shipping fee config (SHIP-06) — mặc định miễn phí nếu rỗng/thiếu
+    private String shippingFixedFee;
+    private String shippingFreeThreshold;
+    private String shippingEtaDays;
 }

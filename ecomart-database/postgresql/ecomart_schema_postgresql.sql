@@ -225,11 +225,19 @@ CREATE TABLE orders (
         (status IN ('CONFIRMED', 'SHIPPING', 'DELIVERED', 'DELIVERY_FAILED', 'COMPLETED') AND confirmed_at IS NOT NULL)
         OR (status NOT IN ('CONFIRMED', 'SHIPPING', 'DELIVERED', 'DELIVERY_FAILED', 'COMPLETED') AND confirmed_at IS NULL)
     ),
-    -- Phase 1 chỉ lưu timestamp. Phase 2 sẽ enforce shipped_at/delivered_at
-    -- sau khi service chuyển từ CONFIRMED qua SHIPPING và DELIVERED.
     CONSTRAINT ck_orders_completed_data CHECK (
         (status = 'COMPLETED' AND completed_at IS NOT NULL)
         OR (status <> 'COMPLETED' AND completed_at IS NULL)
+    ),
+    -- Phase 2 (V4): shipped_at bắt buộc kể từ bàn giao vận chuyển và GIỮ
+    -- NGUYÊN khi đơn chuyển qua DELIVERED/COMPLETED.
+    CONSTRAINT ck_orders_shipped_data CHECK (
+        (status IN ('SHIPPING', 'DELIVERED', 'DELIVERY_FAILED', 'COMPLETED') AND shipped_at IS NOT NULL)
+        OR (status NOT IN ('SHIPPING', 'DELIVERED', 'DELIVERY_FAILED', 'COMPLETED') AND shipped_at IS NULL)
+    ),
+    CONSTRAINT ck_orders_delivered_data CHECK (
+        (status IN ('DELIVERED', 'COMPLETED') AND delivered_at IS NOT NULL)
+        OR (status NOT IN ('DELIVERED', 'COMPLETED') AND delivered_at IS NULL)
     )
 );
 CREATE INDEX ix_orders_user_id_ordered_at ON orders (user_id, ordered_at DESC);
@@ -484,10 +492,12 @@ ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO store_settings (setting_key, setting_value)
 VALUES
-    ('store_phone', ''),
-    ('store_email', ''),
-    ('store_address', ''),
-    ('map_embed_url', '')
+    ('storePhone', ''),
+    ('storeEmail', ''),
+    ('storeAddress', ''),
+    ('mapEmbedUrl', ''),
+    ('shippingFixedFee', '0'),
+    ('shippingEtaDays', '3')
 ON CONFLICT (setting_key) DO NOTHING;
 
 -- ----------------------------------------------------------------------------

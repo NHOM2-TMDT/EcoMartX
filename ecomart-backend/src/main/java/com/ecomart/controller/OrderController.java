@@ -5,9 +5,11 @@ import com.ecomart.dto.response.ApiResponse;
 import com.ecomart.dto.response.CreateOrderResponse;
 import com.ecomart.dto.response.OrderResponse;
 import com.ecomart.dto.response.PageResponse;
+import com.ecomart.dto.response.ShipmentResponse;
 import com.ecomart.entity.enums.OrderStatus;
 import com.ecomart.security.UserPrincipal;
 import com.ecomart.service.OrderService;
+import com.ecomart.service.ShippingService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -15,12 +17,15 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/v1/orders")
 @RequiredArgsConstructor
 public class OrderController {
 
     private final OrderService orderService;
+    private final ShippingService shippingService;
 
     @PostMapping
     public ResponseEntity<ApiResponse<CreateOrderResponse>> createOrder(
@@ -50,6 +55,15 @@ public class OrderController {
     ) {
         OrderResponse response = orderService.getCustomerOrderDetail(currentUser.getId(), orderId);
         return ResponseEntity.ok(ApiResponse.success("Lấy chi tiết đơn hàng thành công.", response));
+    }
+
+    @GetMapping("/{orderId}/shipments")
+    public ResponseEntity<ApiResponse<List<ShipmentResponse>>> getOrderShipments(
+            @AuthenticationPrincipal UserPrincipal currentUser,
+            @PathVariable Long orderId
+    ) {
+        List<ShipmentResponse> response = shippingService.getOrderShipments(currentUser.getId(), orderId);
+        return ResponseEntity.ok(ApiResponse.success("Lấy danh sách vận chuyển thành công.", response));
     }
 
     @PostMapping("/{orderId}/cancel")

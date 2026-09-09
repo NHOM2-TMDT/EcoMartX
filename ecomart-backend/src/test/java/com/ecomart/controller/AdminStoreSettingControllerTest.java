@@ -2,6 +2,7 @@ package com.ecomart.controller;
 
 import com.ecomart.dto.request.UpdateStoreSettingsRequest;
 import com.ecomart.dto.response.StoreSettingsResponse;
+import com.ecomart.exception.BadRequestException;
 import com.ecomart.security.JwtAuthenticationFilter;
 import com.ecomart.security.JwtTokenProvider;
 import com.ecomart.security.UserPrincipal;
@@ -80,5 +81,24 @@ class AdminStoreSettingControllerTest {
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data.storePhone").value("0909123456"))
                 .andExpect(jsonPath("$.data.storeEmail").value("admin@ecomart.vn"));
+    }
+
+    @Test
+    @DisplayName("PATCH /api/v1/admin/settings - giá trị phí ship không hợp lệ trả về HTTP 400")
+    void updateStoreSettings_InvalidShippingConfig_Returns400() throws Exception {
+        UpdateStoreSettingsRequest request = UpdateStoreSettingsRequest.builder()
+                .shippingFixedFee("-100")
+                .build();
+
+        when(storeSettingService.updateSettings(any(UpdateStoreSettingsRequest.class)))
+                .thenThrow(new BadRequestException("Phí giao hàng cố định phải là số không âm, tối đa 2 chữ số thập phân."));
+
+        mockMvc.perform(patch("/api/v1/admin/settings")
+                        .with(authentication(adminAuthToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message").value("Phí giao hàng cố định phải là số không âm, tối đa 2 chữ số thập phân."));
     }
 }

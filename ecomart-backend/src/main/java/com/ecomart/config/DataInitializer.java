@@ -68,6 +68,11 @@ public class DataInitializer implements CommandLineRunner {
         initSingleSetting(StoreSettingService.KEY_STORE_EMAIL, "contact@ecomart.vn");
         initSingleSetting(StoreSettingService.KEY_STORE_ADDRESS, "12 Đường A, Phường B, Quận C, TP. Hồ Chí Minh");
         initSingleSetting(StoreSettingService.KEY_MAP_EMBED_URL, "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3919.424167520037!2d106.6983483!3d10.7787834!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zMTDCsDQ2JzQzLjYiTiAxMDbCsDQxJzU0LjEiRQ!5e0!3m2!1svi!2s!4v1620000000000!5m2!1svi!2s");
+
+        // Shipping fee config (SHIP-06) — mặc định miễn phí toàn quốc, ETA 3 ngày.
+        initSingleSetting(StoreSettingService.KEY_SHIPPING_FIXED_FEE, "0");
+        initSingleSetting(StoreSettingService.KEY_SHIPPING_ETA_DAYS, "3");
+        // KEY_SHIPPING_FREE_THRESHOLD không seed: chưa cấu hình threshold → luôn miễn phí.
     }
 
     private void initSingleSetting(String key, String defaultValue) {

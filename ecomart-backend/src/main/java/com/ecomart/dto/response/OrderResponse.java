@@ -39,5 +39,6 @@ public class OrderResponse {
     private LocalDateTime cancelledAt;
     private LocalDateTime paidAt;
     private List<OrderItemResponse> items;
+    private List<ShipmentResponse> shipments;
     private List<PaymentTransactionResponse> paymentTransactions;
 }

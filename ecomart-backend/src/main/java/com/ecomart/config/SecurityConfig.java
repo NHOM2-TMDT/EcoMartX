@@ -76,6 +76,7 @@ public class SecurityConfig {
                                 "/api/v1/admin/certifications/**",
                                 "/api/v1/admin/inventory/**",
                                 "/api/v1/admin/orders/**",
+                                "/api/v1/admin/shipments/**",
                                 "/api/v1/admin/reviews/**",
                                 "/api/v1/admin/contact-messages/**",
                                 "/api/v1/admin/pages/**",
@@ -86,7 +87,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
 
                         // Customer / Authenticated Endpoints
-                        .requestMatchers("/api/v1/me/**", "/api/v1/orders/**").authenticated()
+                        .requestMatchers("/api/v1/me/**", "/api/v1/orders/**", "/api/v1/shipping/**").authenticated()
 
                         // Any other request must be authenticated
                         .anyRequest().authenticated()

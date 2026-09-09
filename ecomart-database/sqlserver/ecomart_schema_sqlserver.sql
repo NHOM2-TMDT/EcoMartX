@@ -264,11 +264,19 @@ CREATE TABLE ecomart.orders (
         (status IN ('CONFIRMED', 'SHIPPING', 'DELIVERED', 'DELIVERY_FAILED', 'COMPLETED') AND confirmed_at IS NOT NULL)
         OR (status NOT IN ('CONFIRMED', 'SHIPPING', 'DELIVERED', 'DELIVERY_FAILED', 'COMPLETED') AND confirmed_at IS NULL)
     ),
-    -- Phase 1 chỉ lưu timestamp. Phase 2 sẽ enforce shipped_at/delivered_at
-    -- sau khi service chuyển từ CONFIRMED qua SHIPPING và DELIVERED.
     CONSTRAINT CK_orders_completed_data CHECK (
         (status = 'COMPLETED' AND completed_at IS NOT NULL)
         OR (status <> 'COMPLETED' AND completed_at IS NULL)
+    ),
+    -- Phase 2 (V4): shipped_at bắt buộc kể từ bàn giao vận chuyển và GIỮ
+    -- NGUYÊN khi đơn chuyển qua DELIVERED/COMPLETED.
+    CONSTRAINT CK_orders_shipped_data CHECK (
+        (status IN ('SHIPPING', 'DELIVERED', 'DELIVERY_FAILED', 'COMPLETED') AND shipped_at IS NOT NULL)
+        OR (status NOT IN ('SHIPPING', 'DELIVERED', 'DELIVERY_FAILED', 'COMPLETED') AND shipped_at IS NULL)
+    ),
+    CONSTRAINT CK_orders_delivered_data CHECK (
+        (status IN ('DELIVERED', 'COMPLETED') AND delivered_at IS NOT NULL)
+        OR (status NOT IN ('DELIVERED', 'COMPLETED') AND delivered_at IS NULL)
     )
 );
 GO
@@ -569,8 +577,10 @@ GO
 
 INSERT INTO ecomart.store_settings (setting_key, setting_value)
 VALUES
-    (N'store_phone', N''),
-    (N'store_email', N''),
-    (N'store_address', N''),
-    (N'map_embed_url', N'');
+    (N'storePhone', N''),
+    (N'storeEmail', N''),
+    (N'storeAddress', N''),
+    (N'mapEmbedUrl', N''),
+    (N'shippingFixedFee', N'0'),
+    (N'shippingEtaDays', N'3');
 GO

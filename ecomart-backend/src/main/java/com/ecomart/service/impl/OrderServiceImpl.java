@@ -13,6 +13,9 @@ import com.ecomart.exception.UnprocessableEntityException;
 import com.ecomart.repository.*;
 import com.ecomart.service.OrderService;
 import com.ecomart.service.PaymentService;
+import com.ecomart.service.shipping.ShippingProviderAdapter;
+import com.ecomart.service.shipping.ShippingQuote;
+import com.ecomart.service.shipping.ShippingQuoteRequest;
 import com.ecomart.specification.OrderSpecification;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -43,7 +46,9 @@ public class OrderServiceImpl implements OrderService {
     private final AddressRepository addressRepository;
     private final UserRepository userRepository;
     private final InventoryRepository inventoryRepository;
+    private final ShipmentRepository shipmentRepository;
     private final PaymentService paymentService;
+    private final ShippingProviderAdapter shippingProviderAdapter;
 
     @Override
     @Transactional
@@ -104,10 +109,12 @@ public class OrderServiceImpl implements OrderService {
         String deliveryAddress = formatDeliveryAddress(address);
         String orderCode = generateOrderCode();
 
-        // SHIP-07: subtotalAmount = sum(OrderItem.lineTotal); shippingFee được
-        // quote từ ShippingProviderAdapter (Phase 2); totalAmount = subtotal + shippingFee.
+        // SHIP-06/07: quote phí giao hàng theo khu vực từ Address; snapshot
+        // shippingFee + estimatedDeliveryAt vào Order; totalAmount = subtotal + shippingFee.
         BigDecimal subtotalAmount = totalAmount;
-        BigDecimal shippingFee = BigDecimal.ZERO;
+        ShippingQuote shippingQuote = shippingProviderAdapter.quote(
+                new ShippingQuoteRequest(address.getProvince(), subtotalAmount));
+        BigDecimal shippingFee = shippingQuote.shippingFee();
         BigDecimal orderTotalAmount = subtotalAmount.add(shippingFee);
 
         Order order = Order.builder()
@@ -119,6 +126,7 @@ public class OrderServiceImpl implements OrderService {
                 .totalAmount(orderTotalAmount)
                 .subtotalAmount(subtotalAmount)
                 .shippingFee(shippingFee)
+                .estimatedDeliveryAt(shippingQuote.estimatedDeliveryAt())
                 .recipientName(address.getRecipientName())
                 .recipientPhone(address.getRecipientPhone())
                 .deliveryAddress(deliveryAddress)
@@ -132,6 +140,17 @@ public class OrderServiceImpl implements OrderService {
             orderItemRepository.save(item);
         }
         savedOrder.setItems(orderItems);
+
+        // SHIP-04: tạo Shipment CREATED qua provider mock ngay tại checkout (doc 08 §3.1).
+        Shipment shipment = Shipment.builder()
+                .order(savedOrder)
+                .shipmentType(ShipmentType.DELIVERY)
+                .provider(shippingQuote.provider())
+                .shippingFee(shippingQuote.shippingFee())
+                .status(ShipmentStatus.CREATED)
+                .estimatedDeliveryAt(shippingQuote.estimatedDeliveryAt())
+                .build();
+        shipmentRepository.save(shipment);
 
         // Clear cart
         cartItemRepository.deleteAllByCartId(cart.getId());
@@ -208,12 +227,13 @@ public class OrderServiceImpl implements OrderService {
             throw new ForbiddenException("Bạn không có quyền thao tác trên đơn hàng này");
         }
 
-        if (order.getStatus() != OrderStatus.PENDING) {
-            throw new ConflictException("Chỉ có thể hủy đơn hàng khi đang ở trạng thái Chờ xác nhận (PENDING)");
+        if (order.getStatus() != OrderStatus.PENDING && order.getStatus() != OrderStatus.CONFIRMED) {
+            throw new ConflictException("Chỉ có thể hủy đơn hàng khi đang ở trạng thái Chờ xác nhận (PENDING) hoặc Đã xác nhận (CONFIRMED)");
         }
 
         // Restore inventory stock
         restoreInventoryStock(order);
+        cancelCreatedShipments(order);
 
         order.setStatus(OrderStatus.CANCELLED);
         order.setCancellationReason("Khách hàng hủy đơn");
@@ -339,6 +359,7 @@ public class OrderServiceImpl implements OrderService {
 
         // Restore inventory stock
         restoreInventoryStock(order);
+        cancelCreatedShipments(order);
 
         order.setStatus(OrderStatus.CANCELLED);
         order.setCancellationReason(request.getCancellationReason());
@@ -354,8 +375,8 @@ public class OrderServiceImpl implements OrderService {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Đơn hàng không tồn tại với ID: " + orderId));
 
-        if (order.getStatus() != OrderStatus.CONFIRMED) {
-            throw new ConflictException("Chỉ có thể hoàn thành đơn hàng đang ở trạng thái Đã xác nhận (CONFIRMED)");
+        if (order.getStatus() != OrderStatus.DELIVERED) {
+            throw new ConflictException("Chỉ có thể hoàn thành đơn hàng đã giao (DELIVERED)");
         }
 
         order.setStatus(OrderStatus.COMPLETED);
@@ -473,6 +494,10 @@ public class OrderServiceImpl implements OrderService {
             }
         }
 
+        List<ShipmentResponse> shipmentResponses = shipmentRepository.findByOrderIdOrderByCreatedAtAsc(order.getId()).stream()
+                .map(this::mapToShipmentResponse)
+                .toList();
+
         List<PaymentTransactionResponse> txResponses = new ArrayList<>();
         if (order.getPaymentTransactions() != null) {
             for (PaymentTransaction tx : order.getPaymentTransactions()) {
@@ -510,8 +535,34 @@ public class OrderServiceImpl implements OrderService {
                 .cancelledAt(order.getCancelledAt())
                 .paidAt(order.getPaidAt())
                 .items(itemResponses)
+                .shipments(shipmentResponses)
                 .paymentTransactions(txResponses)
                 .build();
+    }
+
+    private ShipmentResponse mapToShipmentResponse(Shipment shipment) {
+        return ShipmentResponse.builder()
+                .id(shipment.getId())
+                .orderId(shipment.getOrder().getId())
+                .shipmentType(shipment.getShipmentType())
+                .provider(shipment.getProvider())
+                .trackingCode(shipment.getTrackingCode())
+                .shippingFee(shipment.getShippingFee())
+                .status(shipment.getStatus())
+                .estimatedDeliveryAt(shipment.getEstimatedDeliveryAt())
+                .shippedAt(shipment.getShippedAt())
+                .deliveredAt(shipment.getDeliveredAt())
+                .createdAt(shipment.getCreatedAt())
+                .build();
+    }
+
+    private void cancelCreatedShipments(Order order) {
+        for (Shipment shipment : shipmentRepository.findByOrderId(order.getId())) {
+            if (shipment.getStatus() == ShipmentStatus.CREATED) {
+                shipment.setStatus(ShipmentStatus.CANCELLED);
+                shipmentRepository.save(shipment);
+            }
+        }
     }
 
     private String getPrimaryImageUrl(Product product) {

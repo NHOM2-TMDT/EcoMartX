@@ -22,4 +22,14 @@ public class UpdateStoreSettingsRequest {
     private String storeAddress;
 
     private String mapEmbedUrl;
+
+    // Shipping fee config (SHIP-06) — giá trị chuỗi số, rỗng = dùng default
+    @Size(max = 30, message = "Phí giao hàng cố định tối đa 30 ký tự")
+    private String shippingFixedFee;
+
+    @Size(max = 30, message = "Ngưỡng miễn phí giao hàng tối đa 30 ký tự")
+    private String shippingFreeThreshold;
+
+    @Size(max = 10, message = "Số ngày giao dự kiến tối đa 10 ký tự")
+    private String shippingEtaDays;
 }

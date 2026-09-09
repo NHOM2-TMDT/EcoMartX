@@ -4,13 +4,18 @@ import com.ecomart.dto.request.CreateOrderRequest;
 import com.ecomart.dto.response.CreateOrderResponse;
 import com.ecomart.dto.response.OrderResponse;
 import com.ecomart.dto.response.PageResponse;
+import com.ecomart.dto.response.ShipmentResponse;
 import com.ecomart.entity.enums.OrderStatus;
+import com.ecomart.entity.enums.ShipmentStatus;
+import com.ecomart.entity.enums.ShipmentType;
+import com.ecomart.entity.enums.ShippingProvider;
 import com.ecomart.entity.enums.PaymentMethod;
 import com.ecomart.entity.enums.PaymentStatus;
 import com.ecomart.security.JwtAuthenticationFilter;
 import com.ecomart.security.JwtTokenProvider;
 import com.ecomart.security.UserPrincipal;
 import com.ecomart.service.OrderService;
+import com.ecomart.service.ShippingService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -49,6 +54,9 @@ class OrderControllerTest {
 
     @MockBean
     private OrderService orderService;
+
+    @MockBean
+    private ShippingService shippingService;
 
     @MockBean
     private JwtTokenProvider jwtTokenProvider;
@@ -114,6 +122,27 @@ class OrderControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data.items[0].orderCode").value("EM-20260820-0001"));
+    }
+
+    @Test
+    @DisplayName("GET /api/v1/orders/{id}/shipments - Lấy shipment của đơn trả về HTTP 200")
+    void getOrderShipments_Returns200() throws Exception {
+        ShipmentResponse shipmentResponse = ShipmentResponse.builder()
+                .id(7001L)
+                .orderId(1000L)
+                .shipmentType(ShipmentType.DELIVERY)
+                .provider(ShippingProvider.MOCK)
+                .status(ShipmentStatus.CREATED)
+                .build();
+
+        when(shippingService.getOrderShipments(1L, 1000L)).thenReturn(List.of(shipmentResponse));
+
+        mockMvc.perform(get("/api/v1/orders/1000/shipments")
+                        .with(authentication(authToken))
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data[0].status").value("CREATED"));
     }
 
     @Test

@@ -16,24 +16,27 @@ import {
   MessageSquare,
 } from 'lucide-react';
 import { useAuth } from '../../providers/AuthProvider';
-import { getOpsBasePath } from '../../utils/opsPaths';
 
 export const AdminSidebar: React.FC = () => {
   const { user } = useAuth();
   const isAdmin = user?.role === 'ADMIN';
-  const prefix = getOpsBasePath(user?.role);
+  const isManager = user?.role === 'MANAGER';
 
   const navItems = [
-    { path: prefix, label: 'Dashboard', icon: LayoutDashboard, end: true },
-    { path: `${prefix}/categories`, label: 'Quản lý Danh mục', icon: FolderTree },
-    { path: `${prefix}/brands`, label: 'Quản lý Thương hiệu', icon: Award },
-    { path: `${prefix}/products`, label: 'Quản lý Sản phẩm', icon: Package },
-    { path: `${prefix}/inventory`, label: 'Quản lý Tồn kho', icon: Warehouse },
-    { path: `${prefix}/certifications`, label: 'Chứng nhận xanh', icon: ShieldCheck },
-    { path: `${prefix}/orders`, label: 'Quản lý Đơn hàng', icon: Receipt },
-    { path: `${prefix}/reviews`, label: 'Quản lý Đánh giá', icon: Star },
-    { path: `${prefix}/contact`, label: 'Liên hệ khách hàng', icon: MessageSquare },
-    { path: `${prefix}/content`, label: 'Nội Dung Trang', icon: FileText },
+    ...(isManager
+      ? [
+          { path: '/manager', label: 'Dashboard', icon: LayoutDashboard, end: true },
+          { path: '/manager/categories', label: 'Quản lý Danh mục', icon: FolderTree },
+          { path: '/manager/brands', label: 'Quản lý Thương hiệu', icon: Award },
+          { path: '/manager/products', label: 'Quản lý Sản phẩm', icon: Package },
+          { path: '/manager/inventory', label: 'Quản lý Tồn kho', icon: Warehouse },
+          { path: '/manager/certifications', label: 'Chứng nhận xanh', icon: ShieldCheck },
+          { path: '/manager/orders', label: 'Quản lý Đơn hàng', icon: Receipt },
+          { path: '/manager/reviews', label: 'Quản lý Đánh giá', icon: Star },
+          { path: '/manager/contact', label: 'Liên hệ khách hàng', icon: MessageSquare },
+          { path: '/manager/content', label: 'Nội Dung Trang', icon: FileText },
+        ]
+      : []),
     ...(isAdmin
       ? [
           { path: '/admin/users', label: 'Quản lý Người dùng', icon: Users },

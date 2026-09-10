@@ -34,6 +34,7 @@ export const AdminUserPage: React.FC = () => {
   const [debouncedKeyword, setDebouncedKeyword] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'LOCKED'>('ALL');
   const [currentPage, setCurrentPage] = useState<number>(1);
+  const [pageSize] = useState<number>(10);
   const [isLoading, setIsLoading] = useState<boolean>(false);
 
   // Modal xác nhận khóa / mở khóa
@@ -364,7 +365,7 @@ export const AdminUserPage: React.FC = () => {
           currentPage={pageData.pageNumber}
           totalPages={pageData.totalPages}
           totalItems={pageData.totalElements}
-          itemsPerPage={pageSize}
+          itemsPerPage={pageData.pageSize || 10}
           onPageChange={(page) => setCurrentPage(page)}
           itemName="người dùng"
         />

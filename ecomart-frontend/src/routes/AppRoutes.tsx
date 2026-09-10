@@ -1,5 +1,5 @@
 import React from 'react';
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router-dom';
 
 import MainLayout from '../components/layout/MainLayout';
 import AdminLayout from '../components/layout/AdminLayout';
@@ -67,33 +67,11 @@ export const AppRoutes: React.FC = () => {
         <Route path="*" element={<NotFoundPage />} />
       </Route>
 
-      {/* Admin-Only Protected Routes with Admin Layout */}
-      <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
-        <Route element={<AdminLayout />}>
-          <Route path="/admin" element={<ManagerDashboardPage />} />
-          <Route path="/admin/categories" element={<ManagerCategoryPage />} />
-          <Route path="/admin/brands" element={<ManagerBrandPage />} />
-          <Route path="/admin/products" element={<ManagerProductPage />} />
-          <Route path="/admin/inventory" element={<ManagerInventoryPage />} />
-          <Route path="/admin/certifications" element={<ManagerCertificationPage />} />
-          <Route path="/admin/orders" element={<ManagerOrderPage />} />
-          <Route path="/admin/orders/:id" element={<ManagerOrderDetailPage />} />
-          <Route path="/admin/reviews" element={<ManagerReviewPage />} />
-          <Route path="/admin/contact" element={<ManagerContactPage />} />
-          <Route path="/admin/content" element={<ManagerContentPage />} />
-          <Route path="/admin/users" element={<AdminUserPage />} />
-          <Route path="/admin/settings" element={<AdminSettingsPage />} />
-        </Route>
-
-        <Route element={<AdminProfileLayout />}>
-          <Route path="/admin/profile" element={<ProfilePage />} />
-        </Route>
-      </Route>
-
       {/* Manager-Only Protected Routes with Admin Layout */}
       <Route element={<ProtectedRoute allowedRoles={['MANAGER']} />}>
         <Route element={<AdminLayout />}>
           <Route path="/manager" element={<ManagerDashboardPage />} />
+          <Route path="/manager/dashboard" element={<ManagerDashboardPage />} />
           <Route path="/manager/categories" element={<ManagerCategoryPage />} />
           <Route path="/manager/brands" element={<ManagerBrandPage />} />
           <Route path="/manager/products" element={<ManagerProductPage />} />
@@ -106,9 +84,34 @@ export const AppRoutes: React.FC = () => {
           <Route path="/manager/content" element={<ManagerContentPage />} />
         </Route>
 
-        {/* Trang Hồ Sơ Manager - AdminHeader nhưng KHÔNG có sidebar */}
         <Route element={<AdminProfileLayout />}>
           <Route path="/manager/profile" element={<ProfilePage />} />
+        </Route>
+      </Route>
+
+      {/* Admin-Only Protected Routes with Admin Layout */}
+      <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
+        <Route element={<AdminLayout />}>
+          <Route path="/admin" element={<Navigate to="/admin/users" replace />} />
+          <Route path="/admin/users" element={<AdminUserPage />} />
+          <Route path="/admin/settings" element={<AdminSettingsPage />} />
+
+          {/* Fallback redirects if Admin accesses old manager routes under /admin */}
+          <Route path="/admin/categories" element={<Navigate to="/admin/users" replace />} />
+          <Route path="/admin/brands" element={<Navigate to="/admin/users" replace />} />
+          <Route path="/admin/products" element={<Navigate to="/admin/users" replace />} />
+          <Route path="/admin/inventory" element={<Navigate to="/admin/users" replace />} />
+          <Route path="/admin/certifications" element={<Navigate to="/admin/users" replace />} />
+          <Route path="/admin/orders" element={<Navigate to="/admin/users" replace />} />
+          <Route path="/admin/orders/:id" element={<Navigate to="/admin/users" replace />} />
+          <Route path="/admin/reviews" element={<Navigate to="/admin/users" replace />} />
+          <Route path="/admin/contact" element={<Navigate to="/admin/users" replace />} />
+          <Route path="/admin/content" element={<Navigate to="/admin/users" replace />} />
+          <Route path="/admin/*" element={<Navigate to="/admin/users" replace />} />
+        </Route>
+
+        <Route element={<AdminProfileLayout />}>
+          <Route path="/admin/profile" element={<ProfilePage />} />
         </Route>
       </Route>
     </Routes>

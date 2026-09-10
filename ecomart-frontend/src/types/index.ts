@@ -265,6 +265,148 @@ export interface ShippingQuoteResponse {
   estimatedDeliveryAt?: string;
 }
 
+// ==========================================
+// MODULE: RETURN & MANUAL REFUND (Phase 3)
+// ==========================================
+
+/**
+ * Enum lý do trả hàng (PROVISIONAL — doc 08 §10.1)
+ */
+export type ReturnReason =
+  | 'WRONG_ITEM'
+  | 'DAMAGED'
+  | 'DEFECTIVE'
+  | 'NOT_AS_DESCRIBED'
+  | 'CHANGE_MIND'
+  | 'OTHER';
+
+/**
+ * Enum trạng thái ReturnRequest (doc 08 §4.2)
+ */
+export type ReturnRequestStatus =
+  | 'REQUESTED'
+  | 'APPROVED'
+  | 'REJECTED'
+  | 'RETURNING'
+  | 'RECEIVED'
+  | 'REFUNDED'
+  | 'REPLACED';
+
+/**
+ * Enum trạng thái hoàn tiền thủ công
+ */
+export type RefundStatus = 'PENDING' | 'COMPLETED' | 'FAILED';
+
+/**
+ * Enum phương thức hoàn tiền (PROVISIONAL)
+ */
+export type RefundMethod = 'CASH' | 'BANK_TRANSFER';
+
+/**
+ * Ảnh bằng chứng gắn với yêu cầu trả hàng
+ */
+export interface EvidenceImage {
+  id: number;
+  storageKey: string;
+  url: string;
+  displayOrder: number;
+}
+
+/**
+ * Bản ghi hoàn tiền thủ công
+ */
+export interface Refund {
+  id: number;
+  returnRequestId: number;
+  amount: number;
+  status: RefundStatus;
+  method: RefundMethod;
+  externalReference?: string;
+  note?: string;
+  processedByUserName?: string;
+  processedAt?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+/**
+ * Yêu cầu trả hàng (aggregate: kèm evidence, refund, shipment thay thế)
+ */
+export interface ReturnRequest {
+  id: number;
+  orderId: number;
+  orderCode: string;
+  orderItemId: number;
+  productName: string;
+  productImageUrl?: string;
+  unitPrice: number;
+  requestedQuantity: number;
+  reason: ReturnReason;
+  description?: string;
+  status: ReturnRequestStatus;
+  decisionNote?: string;
+  returnTrackingCode?: string;
+  requestedAt?: string;
+  approvedAt?: string;
+  receivedAt?: string;
+  resolvedAt?: string;
+  stockRestoredAt?: string;
+  evidenceImages?: EvidenceImage[];
+  refund?: Refund;
+  replacementShipmentId?: number;
+  replacementShipment?: Shipment;
+}
+
+/**
+ * Payload tạo yêu cầu trả hàng (Customer)
+ */
+export interface CreateReturnPayload {
+  orderItemId: number;
+  requestedQuantity: number;
+  reason: ReturnReason;
+  description?: string;
+  evidenceKeys: string[];
+}
+
+/**
+ * Payload xác nhận đã gửi hàng trả
+ */
+export interface MarkReturningPayload {
+  returnTrackingCode?: string;
+}
+
+/**
+ * Payload tạo / hoàn tất hoàn tiền (Admin)
+ */
+export interface RefundPayload {
+  amount: number;
+  method: RefundMethod;
+  externalReference?: string;
+  note?: string;
+  complete?: boolean;
+}
+
+/**
+ * Response upload ảnh bằng chứng
+ */
+export interface EvidenceUploadResponse {
+  storageKey: string;
+  url: string;
+  originalName?: string;
+  contentType?: string;
+  sizeBytes?: number;
+}
+
+/**
+ * Params lọc queue return (Admin)
+ */
+export interface AdminReturnFilterParams {
+  status?: ReturnRequestStatus;
+  keyword?: string;
+  page: number;
+  pageSize: number;
+}
+
 
 /**
  * Thực thể Người dùng

@@ -756,6 +756,40 @@ Mô hình `Shipment` (mỗi phần tử trong `OrderResponse.shipments` / respon
 
 `ShipmentStatus`: `CREATED → SHIPPED → DELIVERED`; nhánh `SHIPPED → DELIVERY_FAILED → SHIPPED` (giao lại); `CANCELLED` chỉ hợp lệ trước `SHIPPED`.
 
+### 6.8. Trả hàng & Hoàn tiền (Return API — Phase 3)
+
+> Đặc tả nghiệp vụ chi tiết: [docs/08 §2.1, §4.2, §6.1–6.3](08_Return_Warranty_Shipping_Specification.md). Toàn bộ endpoint dưới đây **đã triển khai** (10/09/2026), dùng `ApiResponse<T>` / `PageResponse<T>`.
+
+**Customer:**
+
+| Method | Endpoint | Mô tả |
+|---|---|---|
+| POST | `/api/v1/orders/{orderId}/returns` | Tạo ReturnRequest (RET-01..07): `orderItemId`, `requestedQuantity`, `reason`, `description`, `evidenceKeys` (storageKey từ media service, thuộc user, chưa attach). |
+| GET | `/api/v1/orders/{orderId}/returns` | List return requests của đơn (chỉ đơn của chính mình). |
+| GET | `/api/v1/returns/{returnRequestId}` | Chi tiết request của chính mình. |
+| POST | `/api/v1/returns/{returnRequestId}/mark-returning` | Xác nhận đã gửi hàng trả (APPROVED → RETURNING), `returnTrackingCode` tuỳ chọn. |
+
+**Manager/Admin (`/api/v1/admin/returns/**`):**
+
+| Method | Endpoint | Mô tả |
+|---|---|---|
+| GET | `/api/v1/admin/returns?status=&keyword=&page=&pageSize=` | Queue phân trang (lọc theo orderCode/productName). |
+| GET | `/api/v1/admin/returns/{id}` | Chi tiết request (kèm evidence, refund, shipment thay thế). |
+| POST | `/api/v1/admin/returns/{id}/approve` | REQUESTED → APPROVED (`decisionNote` tuỳ chọn). |
+| POST | `/api/v1/admin/returns/{id}/reject` | REQUESTED → REJECTED (bắt buộc `decisionNote`). |
+| POST | `/api/v1/admin/returns/{id}/receive` | RETURNING → RECEIVED; cộng tồn kho exactly-once (RET-09). |
+| POST | `/api/v1/admin/returns/{id}/refund` | Tạo/cập nhật refund thủ công; `complete=true` → COMPLETED một lần → ReturnRequest REFUNDED (RET-11). Hạn mức: `unitPrice × requestedQuantity`. |
+| POST | `/api/v1/admin/returns/{id}/replace` | Trừ tồn kho atomic + tạo shipment thay thế (phí 0) → REPLACED (RET-10/12, provisional). |
+
+**Media evidence:**
+
+| Method | Endpoint | Mô tả |
+|---|---|---|
+| POST | `/api/v1/media/evidence/upload` | Upload multipart `file` (jpeg/png/webp, ≤ 5MB) → `{storageKey, url}`; ghi registry `evidence_uploads` (ownership). |
+| POST | `/api/v1/media/evidence/complete` | Xác nhận storageKey thuộc current user (idempotent). |
+
+`ReturnRequestStatus`: `REQUESTED → APPROVED → RETURNING → RECEIVED → REFUNDED | REPLACED`; nhánh `REQUESTED → REJECTED`.
+
 ### 6.6. Payment Gateway Webhook API
 
 | Method | Endpoint | Actor | Mô tả |

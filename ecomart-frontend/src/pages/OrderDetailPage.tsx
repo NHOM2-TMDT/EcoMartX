@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { orderApi } from '../services/orderApi';
 import { reviewApi } from '../services/reviewApi';
+import ReturnsSection from '../components/return/ReturnsSection';
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
 import { Order, OrderStatus, OrderItem, CustomAxiosError } from '../types';
@@ -592,6 +593,9 @@ export const OrderDetailPage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Trả Hàng / Đổi Trả (Phase 3) */}
+      <ReturnsSection order={order} />
 
       {/* Review Modal */}
       {reviewingItem && (

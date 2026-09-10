@@ -2,7 +2,10 @@
 
 > **Trạng thái:** Baseline nghiệp vụ do Product Owner cung cấp, đã đối chiếu source ngày 08/09/2026. Đây là đặc tả mở rộng để triển khai trên kiến trúc hiện tại, không thay thế các entity/API đang chạy.
 
-> **Trạng thái triển khai — Phase 1 (Data model & shared contracts) ĐÃ HOÀN THÀNH (08/09/2026):**
+> **Trạng thái triển khai — Phase 3 (Return & manual refund) ĐÃ HOÀN THÀNH (10/09/2026):**
+> - ReturnService đầy đủ state machine (RET-01..12): create/lock quantity/deadline, mark-returning, approve/reject, receive (cộng tồn kho exactly-once), refund thủ công (ceiling pro-rata), replace (trừ tồn kho atomic + replacement shipment). Media evidence local mock (interface `MediaStorageService`, registry `evidence_uploads` migration V5).
+> - Quyết định provisional đã chốt cho Phase 3: **REPLACED khi shipment thay thế được tạo (CREATED)**; **refund ceiling = unitPrice × requestedQuantity** (không hoàn shipping fee); **phí shipment thay thế = 0**; giới hạn ảnh 5 ảnh/request, MIME jpeg/png/webp, ≤ 5MB/file.
+> - **Phase 1 (Data model & shared contracts) ĐÃ HOÀN THÀNH (08/09/2026):**
 > - `OrderStatus` mở rộng `SHIPPING`/`DELIVERED`/`DELIVERY_FAILED`; `Order` thêm `subtotal_amount`/`shipping_fee`/`estimated_delivery_at`/`shipped_at`/`delivered_at`; `Product` thêm `warranty_enabled`/`warranty_period_days`.
 > - 5 bảng/entity mới: `shipments`, `return_requests`, `warranty_requests`, `evidence_images` (dùng chung), `refunds` + repository tương ứng; `ShippingProviderAdapter` + `MockShippingProviderAdapter`.
 > - Migration versioned: `ecomart-database/migrations/V1__baseline.sql` (schema canonical theo JPA) + `V2__return_warranty_shipping.sql`; DDL reference Postgres đã tổng hợp, SQL Server đánh dấu **legacy/reference**.
@@ -305,11 +308,19 @@ Thay đổi `SecurityConfig`: customer endpoints phải `authenticated()` và op
 
 ### Phase 3 — Return and manual refund
 
-- [ ] Implement return service/state guard, quantity locking và deadline eligibility.
-- [ ] Implement evidence media abstraction + ownership validation; chọn object storage hoặc local mock an toàn.
-- [ ] Implement Manager/Admin approve/reject/receive/refund/replace endpoints, audit metadata và idempotency.
-- [ ] Implement customer return UI, manager return queue/detail, warehouse receive, manual refund/replacement UI.
-- [ ] Add service/controller/integration tests: deadline, partial quantities, duplicate receive, stock, refund ceiling, authorization, invalid transitions.
+- [x] Implement return service/state guard, quantity locking và deadline eligibility.
+- [x] Implement evidence media abstraction + ownership validation; chọn object storage hoặc local mock an toàn.
+- [x] Implement Manager/Admin approve/reject/receive/refund/replace endpoints, audit metadata và idempotency.
+- [x] Implement customer return UI, manager return queue/detail, warehouse receive, manual refund/replacement UI.
+- [x] Add service/controller/integration tests: deadline, partial quantities, duplicate receive, stock, refund ceiling, authorization, invalid transitions.
+
+**Quyết định đã chốt trong Phase 3 (lấp các mục còn mở ở Phase 0/§10):**
+
+- **Evidence media storage (§6.3):** local mock qua interface `MediaStorageService` (bản chất như `MockShippingProviderAdapter`); file lưu vào `app.media.evidence-dir` (mặc định `./uploads/evidence/{yyyy}/{mm}/{uuid}.{ext}`), serve qua `/uploads/**`. Giới hạn provisional: tối đa **5 ảnh/request**, MIME **jpeg/png/webp**, kích thước **≤ 5MB/file** (backlog Phase 0 "giới hạn ảnh chốt cùng media service ở Phase 3").
+- **Ownership evidence:** bảng registry mới `evidence_uploads` (migration **V5**) ghi user upload + storage_key unique; chỉ key thuộc current user và chưa attach (`evidence_images.storage_key` unique) mới được gắn vào request (RET-07).
+- **Replacement completion semantics (Phase 0 backlog):** chốt tạm **REPLACED ngay khi shipment thay thế được tạo (CREATED)**; cần PO xác nhận lại trước production (RET-12).
+- **Refund ceiling (§8.1):** tối đa `unitPrice × requestedQuantity` (pro-rata lineTotal), **không hoàn shipping fee** — open decision §10.2. Phí shipment thay thế = 0 (mock).
+- **Thời hạn Customer gửi hàng sau APPROVED (open decision §10.4):** chưa auto-expire — MVP xử lý thủ công qua `mark-returning`, không tự hủy request hết hạn.
 
 ### Phase 4 — Warranty
 

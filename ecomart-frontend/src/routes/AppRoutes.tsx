@@ -29,6 +29,8 @@ import AdminInventoryPage from '../pages/admin/AdminInventoryPage';
 import AdminCertificationPage from '../pages/admin/AdminCertificationPage';
 import AdminOrderPage from '../pages/admin/AdminOrderPage';
 import AdminOrderDetailPage from '../pages/admin/AdminOrderDetailPage';
+import AdminReturnPage from '../pages/admin/AdminReturnPage';
+import AdminReturnDetailPage from '../pages/admin/AdminReturnDetailPage';
 import AdminReviewPage from '../pages/admin/AdminReviewPage';
 import AdminUserPage from '../pages/admin/AdminUserPage';
 import AdminContentPage from '../pages/admin/AdminContentPage';
@@ -76,6 +78,8 @@ export const AppRoutes: React.FC = () => {
           <Route path="/admin/certifications" element={<AdminCertificationPage />} />
           <Route path="/admin/orders" element={<AdminOrderPage />} />
           <Route path="/admin/orders/:id" element={<AdminOrderDetailPage />} />
+          <Route path="/admin/returns" element={<AdminReturnPage />} />
+          <Route path="/admin/returns/:id" element={<AdminReturnDetailPage />} />
           <Route path="/admin/reviews" element={<AdminReviewPage />} />
           <Route path="/admin/content" element={<AdminContentPage />} />
 

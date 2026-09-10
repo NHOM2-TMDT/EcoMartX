@@ -12,4 +12,10 @@ public interface EvidenceImageRepository extends JpaRepository<EvidenceImage, Lo
     List<EvidenceImage> findByReturnRequestId(Long returnRequestId);
 
     List<EvidenceImage> findByWarrantyRequestId(Long warrantyRequestId);
+
+    /**
+     * storage_key unique toàn hệ thống — chống attach cùng một ảnh vào hai
+     * request khác nhau (RET-07).
+     */
+    boolean existsByStorageKey(String storageKey);
 }

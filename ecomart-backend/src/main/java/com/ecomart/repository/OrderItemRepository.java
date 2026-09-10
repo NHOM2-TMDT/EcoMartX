@@ -1,19 +1,30 @@
 package com.ecomart.repository;
 
 import com.ecomart.entity.OrderItem;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface OrderItemRepository extends JpaRepository<OrderItem, Long> {
 
     List<OrderItem> findByOrderId(Long orderId);
+
+    /**
+     * Lock pessimistic OrderItem khi tạo ReturnRequest (RET-05): chống hai
+     * request đồng thời vượt tổng quantity có thể trả của một OrderItem.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT oi FROM OrderItem oi WHERE oi.id = :id")
+    Optional<OrderItem> findByIdWithLock(@Param("id") Long id);
 
     @Query("SELECT oi.product.id, oi.productName, SUM(oi.quantity), SUM(oi.lineTotal) " +
             "FROM OrderItem oi " +

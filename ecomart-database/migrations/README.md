@@ -43,6 +43,7 @@ docker compose exec -T postgres psql -U postgres -d ecomart_db -v ON_ERROR_STOP=
 docker compose exec -T postgres psql -U postgres -d ecomart_db -v ON_ERROR_STOP=1 < ecomart-database/migrations/V2__return_warranty_shipping.sql
 docker compose exec -T postgres psql -U postgres -d ecomart_db -v ON_ERROR_STOP=1 < ecomart-database/migrations/V3__relax_shipping_timestamp_constraints.sql
 docker compose exec -T postgres psql -U postgres -d ecomart_db -v ON_ERROR_STOP=1 < ecomart-database/migrations/V4__enforce_shipping_timestamp_constraints.sql
+docker compose exec -T postgres psql -U postgres -d ecomart_db -v ON_ERROR_STOP=1 < ecomart-database/migrations/V5__evidence_uploads.sql
 ```
 
 ### DB HIỆN HỮU (tạo bởi ddl-auto=update cũ hoặc DDL cũ)
@@ -60,6 +61,7 @@ pg_dump -h localhost -U postgres -d ecomart_db -F c -f ecomart_db_backup.dump
 docker compose exec -T postgres psql -U postgres -d ecomart_db -v ON_ERROR_STOP=1 < ecomart-database/migrations/V2__return_warranty_shipping.sql
 docker compose exec -T postgres psql -U postgres -d ecomart_db -v ON_ERROR_STOP=1 < ecomart-database/migrations/V3__relax_shipping_timestamp_constraints.sql
 docker compose exec -T postgres psql -U postgres -d ecomart_db -v ON_ERROR_STOP=1 < ecomart-database/migrations/V4__enforce_shipping_timestamp_constraints.sql
+docker compose exec -T postgres psql -U postgres -d ecomart_db -v ON_ERROR_STOP=1 < ecomart-database/migrations/V5__evidence_uploads.sql
 ```
 
 V2 tự thực hiện: tạo `schema_migrations` (nếu chưa có), **stamp V1 baseline**
@@ -68,13 +70,16 @@ nhận V2. V3 gỡ hai CHECK timestamp shipping được thêm quá sớm trong 
 giữ tương thích flow `CONFIRMED → COMPLETED` hiện có. **V4 (Phase 2)** thêm lại
 hai CHECK đó sau khi service chỉ cho phép `DELIVERED → COMPLETED`; đơn
 `COMPLETED` cũ thiếu `shipped_at`/`delivered_at` được backfill từ `completed_at`.
+**V5 (Phase 3)** thêm bảng registry `evidence_uploads` — ghi nhận ảnh bằng
+chứng đã upload bởi user nào (ownership) trước khi attach vào return/warranty
+request; storage_key unique toàn hệ thống chống reuse.
 
 ### Kiểm tra sau khi chạy (cả hai trường hợp)
 
 ```sql
 SELECT version, checksum, applied_at FROM schema_migrations ORDER BY version;
--- DB mới:   V1, V2, V3, V4 đều <checksum thật>
--- DB hiện hữu: V1 'baseline-stamp', V2, V3, V4 <checksum thật>
+-- DB mới:   V1, V2, V3, V4, V5 đều <checksum thật>
+-- DB hiện hữu: V1 'baseline-stamp', V2, V3, V4, V5 <checksum thật>
 ```
 
 ## Mối quan hệ với ddl-auto
@@ -98,6 +103,7 @@ docker compose exec -T postgres psql -U postgres -d ecomart_migration_test -v ON
 docker compose exec -T postgres psql -U postgres -d ecomart_migration_test -v ON_ERROR_STOP=1 < ecomart-database/migrations/V2__return_warranty_shipping.sql
 docker compose exec -T postgres psql -U postgres -d ecomart_migration_test -v ON_ERROR_STOP=1 < ecomart-database/migrations/V3__relax_shipping_timestamp_constraints.sql
 docker compose exec -T postgres psql -U postgres -d ecomart_migration_test -v ON_ERROR_STOP=1 < ecomart-database/migrations/V4__enforce_shipping_timestamp_constraints.sql
+docker compose exec -T postgres psql -U postgres -d ecomart_migration_test -v ON_ERROR_STOP=1 < ecomart-database/migrations/V5__evidence_uploads.sql
 ```
 
 Kiểm tra thêm bằng truy vấn (script dưới đã setup đủ FK: role → user → order):
@@ -126,6 +132,6 @@ SELECT id, 'EM-SMOKE-BAD', 'COMPLETED', 'COD', 'PAID', 100, 100, 0,
 FROM users WHERE email = 'smoke@ecomart.local';
 -- => FAIL với lỗi ck_orders_shipped_data / ck_orders_delivered_data (mong đợi)
 
--- 4) Migration bookkeeping (phải có V1 + V2 + V3 + V4)
+-- 4) Migration bookkeeping (phải có V1 + V2 + V3 + V4 + V5)
 SELECT version, checksum FROM schema_migrations ORDER BY version;
 ```

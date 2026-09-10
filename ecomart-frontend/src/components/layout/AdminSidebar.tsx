@@ -13,6 +13,7 @@ import {
   FileText,
   Settings,
   Warehouse,
+  RotateCcw,
 } from 'lucide-react';
 import { useAuth } from '../../providers/AuthProvider';
 
@@ -28,6 +29,7 @@ export const AdminSidebar: React.FC = () => {
     { path: '/admin/inventory', label: 'Quản lý Tồn kho', icon: Warehouse },
     { path: '/admin/certifications', label: 'Chứng nhận xanh', icon: ShieldCheck },
     { path: '/admin/orders', label: 'Quản lý Đơn hàng', icon: Receipt },
+    { path: '/admin/returns', label: 'Quản lý Trả Hàng', icon: RotateCcw },
     { path: '/admin/reviews', label: 'Quản lý Đánh giá', icon: Star },
     { path: '/admin/content', label: 'Nội Dung Trang', icon: FileText },
     ...(isAdmin

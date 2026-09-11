@@ -2,6 +2,7 @@ import React from 'react';
 import { Outlet } from 'react-router-dom';
 import AdminHeader from './AdminHeader';
 import AdminSidebar from './AdminSidebar';
+import OpsBreadcrumb from './OpsBreadcrumb';
 
 export const AdminLayout: React.FC = () => {
   return (
@@ -10,6 +11,7 @@ export const AdminLayout: React.FC = () => {
       <div className="flex-1 flex overflow-hidden">
         <AdminSidebar />
         <main className="flex-1 h-full overflow-y-auto p-6 sm:p-8">
+          <OpsBreadcrumb />
           <Outlet />
         </main>
       </div>

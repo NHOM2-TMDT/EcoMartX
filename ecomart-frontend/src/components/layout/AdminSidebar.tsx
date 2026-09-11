@@ -1,5 +1,5 @@
 import React from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
   FolderTree,
@@ -14,13 +14,20 @@ import {
   Settings,
   Warehouse,
   MessageSquare,
+  LogOut,
 } from 'lucide-react';
 import { useAuth } from '../../providers/AuthProvider';
 
 export const AdminSidebar: React.FC = () => {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
   const isAdmin = user?.role === 'ADMIN';
   const isManager = user?.role === 'MANAGER';
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login');
+  };
 
   const navItems = [
     ...(isManager
@@ -39,6 +46,7 @@ export const AdminSidebar: React.FC = () => {
       : []),
     ...(isAdmin
       ? [
+          { path: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard, end: true },
           { path: '/admin/users', label: 'Quản lý Người dùng', icon: Users },
           { path: '/admin/settings', label: 'Cài Đặt cửa hàng', icon: Settings },
         ]
@@ -46,13 +54,15 @@ export const AdminSidebar: React.FC = () => {
   ];
 
   return (
-    <aside className="w-64 bg-emerald-950 text-emerald-100 h-full overflow-y-auto p-4 pb-8 flex flex-col gap-2 border-r border-emerald-900/80 flex-shrink-0 select-none">
-      <div className="flex items-center gap-2 px-3 py-2.5 text-xs font-black text-emerald-400 uppercase tracking-wider border-b border-emerald-900/60 pb-3 sticky top-0 bg-emerald-950 z-10">
+    <aside className="w-64 bg-emerald-950 text-emerald-100 h-full p-4 flex flex-col gap-2 border-r border-emerald-900/80 flex-shrink-0 select-none">
+      {/* Portal Header Title */}
+      <div className="flex items-center gap-2 px-3 py-2.5 text-xs font-black text-emerald-400 uppercase tracking-wider border-b border-emerald-900/60 pb-3 flex-shrink-0">
         <Sparkles className="w-4 h-4 text-emerald-400" />
         <span>{isAdmin ? 'EcoMart Admin Portal' : 'EcoMart Manager Portal'}</span>
       </div>
 
-      <nav className="flex flex-col gap-1.5 mt-2">
+      {/* Navigation List */}
+      <nav className="flex-1 flex flex-col gap-1.5 mt-2 overflow-y-auto pr-1">
         {navItems.map((item) => {
           const Icon = item.icon;
           return (
@@ -74,6 +84,33 @@ export const AdminSidebar: React.FC = () => {
           );
         })}
       </nav>
+
+      {/* Bottom Area: User Mini Profile & Logout Button */}
+      <div className="pt-3 border-t border-emerald-900/60 flex flex-col gap-2 flex-shrink-0 mt-auto">
+        <div className="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-emerald-900/40 border border-emerald-900/50">
+          <div className="w-8 h-8 rounded-lg bg-emerald-600 text-white font-black text-xs flex items-center justify-center shadow-xs flex-shrink-0">
+            {user?.fullName ? user.fullName.charAt(0).toUpperCase() : 'U'}
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-bold text-white truncate">
+              {user?.fullName || (isAdmin ? 'Admin' : 'Manager')}
+            </p>
+            <p className="text-[10px] text-emerald-400 font-semibold truncate">
+              {isAdmin ? 'Quản trị viên' : 'Quản lý vận hành'}
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold text-rose-300 hover:text-white bg-rose-950/30 hover:bg-rose-900/60 border border-rose-900/50 hover:border-rose-700 transition-all cursor-pointer group shadow-2xs"
+          title="Đăng xuất khỏi hệ thống"
+        >
+          <LogOut className="w-4 h-4 text-rose-400 group-hover:text-rose-300 transition-transform group-hover:-translate-x-0.5" />
+          <span>Đăng Xuất</span>
+        </button>
+      </div>
     </aside>
   );
 };

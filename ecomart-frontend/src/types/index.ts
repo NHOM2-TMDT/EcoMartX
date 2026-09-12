@@ -105,7 +105,7 @@ export type PaymentMethod = 'COD' | 'VNPAY' | 'SEPAY';
 /**
  * Enum trạng thái thanh toán
  */
-export type PaymentStatus = 'UNPAID' | 'PAID' | 'FAILED' | 'REFUNDED';
+export type PaymentStatus = 'UNPAID' | 'PAID' | 'FAILED' | 'REFUNDED' | 'PARTIALLY_REFUNDED';
 
 /**
  * Sản phẩm trong đơn hàng (snapshot giá tại thời điểm đặt)
@@ -118,6 +118,7 @@ export interface OrderItem {
   unitPrice: number;
   quantity: number;
   lineTotal: number;
+  returnStatus?: string;
 }
 
 /**
@@ -163,6 +164,7 @@ export interface Order {
 export interface CreateOrderPayload {
   addressId: number;
   paymentMethod: PaymentMethod;
+  cartItemIds?: number[];
 }
 
 /**
@@ -1123,7 +1125,7 @@ export interface UpdateContentPagePayload {
 /**
  * Trạng thái xử lý tin nhắn liên hệ
  */
-export type ContactStatus = 'PENDING' | 'RESOLVED';
+export type ContactStatus = 'NEW' | 'RESOLVED';
 
 /**
  * Tin nhắn liên hệ của khách hàng
@@ -1308,9 +1310,12 @@ export interface ReturnRequestItem {
   productId: number;
   productName: string;
   productImageUrl?: string;
+  productImage?: string;
   quantity: number;
   unitPrice: number;
   lineTotal: number;
+  refundAmount?: number;
+  itemReason?: string;
 }
 
 export interface ReturnRequestEvidence {
@@ -1365,9 +1370,11 @@ export interface ReturnRequest {
   customerEmail: string;
   customerPhone?: string;
   requestType: ReturnRequestType;
+  type?: ReturnRequestType;
   status: ReturnRequestStatus;
   reason: string;
   customerNote?: string;
+  description?: string;
   refundAmount?: number;
   pickupAddress: string;
   pickupContactName: string;
@@ -1383,5 +1390,6 @@ export interface ReturnRequest {
   items: ReturnRequestItem[];
   evidences: ReturnRequestEvidence[];
   reverseShipping?: ShippingOrder;
+  reverseShippingOrder?: ShippingOrder;
 }
 

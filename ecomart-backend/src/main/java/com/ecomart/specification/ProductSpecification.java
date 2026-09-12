@@ -23,6 +23,20 @@ public class ProductSpecification {
             Integer minEcoScore,
             Boolean isVisible
     ) {
+        return filterProducts(keyword, categoryId, brandId, certificationId, minPrice, maxPrice, minEcoScore, isVisible, false);
+    }
+
+    public static Specification<Product> filterProducts(
+            String keyword,
+            Long categoryId,
+            Long brandId,
+            Long certificationId,
+            BigDecimal minPrice,
+            BigDecimal maxPrice,
+            Integer minEcoScore,
+            Boolean isVisible,
+            boolean publicOnly
+    ) {
         return (root, query, criteriaBuilder) -> {
             List<Predicate> predicates = new ArrayList<>();
 
@@ -30,6 +44,12 @@ public class ProductSpecification {
                 predicates.add(criteriaBuilder.equal(root.get("isVisible"), true));
             } else if (Boolean.FALSE.equals(isVisible)) {
                 predicates.add(criteriaBuilder.equal(root.get("isVisible"), false));
+            }
+
+            if (publicOnly) {
+                // Products displayed on storefront must belong to active Category and active Brand
+                predicates.add(criteriaBuilder.isTrue(root.get("category").get("isActive")));
+                predicates.add(criteriaBuilder.isTrue(root.get("brand").get("isActive")));
             }
 
             if (StringUtils.hasText(keyword)) {

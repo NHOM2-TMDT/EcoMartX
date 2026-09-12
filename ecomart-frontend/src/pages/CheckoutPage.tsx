@@ -11,6 +11,8 @@ import {
   AlertCircle,
   Loader2,
   Plus,
+  CheckSquare,
+  Square,
 } from 'lucide-react';
 import { addressApi } from '../services/addressApi';
 import { orderApi } from '../services/orderApi';
@@ -63,16 +65,56 @@ export const CheckoutPage: React.FC = () => {
 
   // Lấy danh sách item đã chọn từ CartPage navigate state
   const locationState = location.state as CheckoutLocationState | null;
-  const selectedCartItemIds = useMemo(
-    () => new Set<number>(locationState?.selectedCartItemIds ?? []),
-    [locationState]
+
+  // Quản lý các cartItemId được chọn để mua
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(() => {
+    if (locationState?.selectedCartItemIds && locationState.selectedCartItemIds.length > 0) {
+      return new Set<number>(locationState.selectedCartItemIds);
+    }
+    return new Set<number>();
+  });
+
+  // Tự động khởi tạo selectedIds nếu chưa có từ locationState hoặc khi cartItems load xong
+  useEffect(() => {
+    if (locationState?.selectedCartItemIds && locationState.selectedCartItemIds.length > 0) {
+      setSelectedIds(new Set(locationState.selectedCartItemIds));
+    } else if (cartItems.length > 0) {
+      setSelectedIds(new Set(cartItems.filter((i) => i.isAvailable).map((i) => i.id)));
+    }
+  }, [locationState, cartItems]);
+
+  const handleToggleSelectItem = (cartItemId: number): void => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(cartItemId)) {
+        next.delete(cartItemId);
+      } else {
+        next.add(cartItemId);
+      }
+      return next;
+    });
+  };
+
+  const availableItems = useMemo(
+    () => cartItems.filter((i) => i.isAvailable),
+    [cartItems]
   );
 
-  // Lọc các item đã chọn để preview
+  const isAllSelected =
+    availableItems.length > 0 && selectedIds.size === availableItems.length;
+
+  const handleToggleSelectAll = (): void => {
+    if (isAllSelected) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(availableItems.map((i) => i.id)));
+    }
+  };
+
+  // Lọc các item đã chọn để preview và tính tiền
   const itemsToCheckout: CartItem[] = useMemo(() => {
-    if (selectedCartItemIds.size === 0) return cartItems;
-    return cartItems.filter((item) => selectedCartItemIds.has(item.id));
-  }, [cartItems, selectedCartItemIds]);
+    return cartItems.filter((item) => selectedIds.has(item.id));
+  }, [cartItems, selectedIds]);
 
   const checkoutTotal: number = useMemo(() =>
     itemsToCheckout.reduce((s, i) => s + i.sellingPrice * i.quantity, 0),
@@ -146,8 +188,8 @@ export const CheckoutPage: React.FC = () => {
       showToast('Vui lòng thêm địa chỉ nhận hàng để hoàn tất đặt hàng.', 'warning');
       return;
     }
-    if (itemsToCheckout.length === 0) {
-      showToast('Giỏ hàng trống. Vui lòng thêm sản phẩm trước.', 'warning');
+    if (itemsToCheckout.length === 0 || selectedIds.size === 0) {
+      showToast('Vui lòng tick chọn ít nhất một sản phẩm để hoàn tất đặt hàng.', 'warning');
       return;
     }
 
@@ -156,11 +198,12 @@ export const CheckoutPage: React.FC = () => {
       const res = await orderApi.createOrder({
         addressId: selectedAddressId,
         paymentMethod,
+        cartItemIds: Array.from(selectedIds),
       });
 
       const createdOrder = res.data?.order;
 
-      await fetchCart(); // Làm mới giỏ hàng sau khi đặt
+      await fetchCart(); // Làm mới giỏ hàng sau khi đặt (chỉ xóa món đã mua)
 
       if (paymentMethod === 'VNPAY' && createdOrder) {
         // Chuyển hướng sang cổng Giả lập VNPay Sandbox
@@ -225,42 +268,68 @@ export const CheckoutPage: React.FC = () => {
         <div className="lg:col-span-2 space-y-6">
           {/* [1] Preview Sản Phẩm Đặt Hàng */}
           <div className="bg-white border border-gray-200/80 rounded-2xl p-5 shadow-sm space-y-4">
-            <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-              <Leaf className="w-4 h-4 text-emerald-600" />
-              Sản Phẩm Đặt Hàng ({itemsToCheckout.length} mặt hàng)
-            </h2>
-
-            <div className="space-y-3">
-              {itemsToCheckout.map((item) => (
-                <div
-                  key={item.id}
-                  className="flex items-center gap-3 py-2 border-b border-gray-50 last:border-0"
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                <Leaf className="w-4 h-4 text-emerald-600" />
+                Sản Phẩm Đặt Hàng ({itemsToCheckout.length}/{cartItems.length} món được chọn)
+              </h2>
+              {availableItems.length > 1 && (
+                <button
+                  type="button"
+                  onClick={handleToggleSelectAll}
+                  className="text-xs font-semibold text-emerald-600 hover:text-emerald-700 transition-colors"
                 >
-                  <img
-                    src={
-                      item.productImageUrl ||
-                      'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?w=100'
-                    }
-                    alt={item.productName}
-                    className="w-12 h-12 rounded-xl object-cover bg-slate-100 flex-shrink-0"
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).src =
-                        'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?w=100';
-                    }}
-                  />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs font-bold text-slate-800 line-clamp-1">
-                      {item.productName}
-                    </p>
-                    <p className="text-[11px] text-slate-500">
-                      {formatCurrency(item.sellingPrice)} × {item.quantity}
-                    </p>
+                  {isAllSelected ? 'Bỏ chọn tất cả' : 'Chọn tất cả'}
+                </button>
+              )}
+            </div>
+
+            <div className="space-y-2.5">
+              {cartItems.map((item) => {
+                const isSelected = selectedIds.has(item.id);
+                return (
+                  <div
+                    key={item.id}
+                    onClick={() => item.isAvailable && handleToggleSelectItem(item.id)}
+                    className={`flex items-center gap-3.5 p-3 rounded-xl border transition-all cursor-pointer ${
+                      isSelected
+                        ? 'bg-emerald-50/40 border-emerald-200 shadow-xs'
+                        : 'bg-white border-gray-100 opacity-60 hover:opacity-100'
+                    } ${!item.isAvailable ? 'opacity-40 cursor-not-allowed' : ''}`}
+                  >
+                    <div className="flex-shrink-0 text-emerald-600">
+                      {isSelected ? (
+                        <CheckSquare className="w-4 h-4 text-emerald-600" />
+                      ) : (
+                        <Square className="w-4 h-4 text-slate-300" />
+                      )}
+                    </div>
+                    <img
+                      src={
+                        item.productImageUrl ||
+                        'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?w=100'
+                      }
+                      alt={item.productName}
+                      className="w-12 h-12 rounded-xl object-cover bg-slate-100 flex-shrink-0 border border-slate-100"
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).src =
+                          'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?w=100';
+                      }}
+                    />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs font-bold text-slate-800 line-clamp-1">
+                        {item.productName}
+                      </p>
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        {formatCurrency(item.sellingPrice)} × {item.quantity}
+                      </p>
+                    </div>
+                    <span className="text-xs font-extrabold text-slate-900 flex-shrink-0">
+                      {formatCurrency(item.sellingPrice * item.quantity)}
+                    </span>
                   </div>
-                  <span className="text-xs font-extrabold text-slate-900 flex-shrink-0">
-                    {formatCurrency(item.sellingPrice * item.quantity)}
-                  </span>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
 

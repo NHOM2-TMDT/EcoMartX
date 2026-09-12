@@ -134,4 +134,26 @@ class ProductServiceTest {
         assertThatThrownBy(() -> productService.getPublicProductDetail(1L))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
+
+    @Test
+    @DisplayName("Chi tiết sản phẩm public thất bại khi danh mục của sản phẩm bị khóa")
+    void getPublicProductDetail_CategoryInactive_ThrowsResourceNotFoundException() {
+        category.setActive(false);
+        when(productRepository.findById(1L)).thenReturn(Optional.of(product));
+
+        assertThatThrownBy(() -> productService.getPublicProductDetail(1L))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessageContaining("đã bị tạm khóa");
+    }
+
+    @Test
+    @DisplayName("Chi tiết sản phẩm public thất bại khi thương hiệu của sản phẩm bị khóa")
+    void getPublicProductDetail_BrandInactive_ThrowsResourceNotFoundException() {
+        brand.setActive(false);
+        when(productRepository.findById(1L)).thenReturn(Optional.of(product));
+
+        assertThatThrownBy(() -> productService.getPublicProductDetail(1L))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessageContaining("đã bị tạm khóa");
+    }
 }

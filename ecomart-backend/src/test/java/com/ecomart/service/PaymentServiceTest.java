@@ -566,4 +566,38 @@ class PaymentServiceTest {
         verify(orderRepository, never()).save(any());
         verify(paymentTransactionRepository, never()).save(any());
     }
+
+    @Test
+    @DisplayName("Mock Payment ném 403 Forbidden khi tài khoản sở hữu đơn hàng bị khóa")
+    void processMockPaymentSuccess_ThrowsForbidden_WhenUserLocked() {
+        order.getUser().setActive(false);
+        when(orderRepository.findById(100L)).thenReturn(Optional.of(order));
+
+        assertThatThrownBy(() -> paymentService.processMockPaymentSuccess(100L, null, "SEPAY"))
+                .isInstanceOf(com.ecomart.exception.ForbiddenException.class)
+                .hasMessageContaining("Tài khoản sở hữu đơn hàng đã bị khóa");
+    }
+
+    @Test
+    @DisplayName("SePay Webhook ném 403 Forbidden khi tài khoản đặt hàng đã bị khóa")
+    void processSePayWebhook_ThrowsForbidden_WhenUserLocked() {
+        order.getUser().setActive(false);
+        when(paymentConfig.getSepay()).thenReturn(sepayProps);
+        when(orderRepository.findByOrderCode("EM-20260820-A1B2C")).thenReturn(Optional.of(order));
+        when(paymentTransactionRepository.findFirstByOrderIdAndGatewayAndStatusOrderByCreatedAtDesc(
+                eq(100L), eq(PaymentGateway.SEPAY), eq(PaymentTransactionStatus.PENDING)))
+                .thenReturn(Optional.of(sepayTx));
+
+        SePayWebhookRequest request = SePayWebhookRequest.builder()
+                .referenceCode("REF_LOCK_TEST")
+                .accountNumber("0123456789")
+                .transferType("in")
+                .transferAmount(BigDecimal.valueOf(200000))
+                .content("EM-20260820-A1B2C")
+                .build();
+
+        assertThatThrownBy(() -> paymentService.processSePayWebhook("Apikey DEMO_SEPAY_API_KEY_123456", request))
+                .isInstanceOf(com.ecomart.exception.ForbiddenException.class)
+                .hasMessageContaining("Tài khoản đặt đơn hàng này đã bị khóa");
+    }
 }

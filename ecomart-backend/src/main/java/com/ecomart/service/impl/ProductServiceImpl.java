@@ -51,7 +51,7 @@ public class ProductServiceImpl implements ProductService {
     ) {
         Pageable pageable = createPageable(page, pageSize, sort);
         Specification<Product> spec = ProductSpecification.filterProducts(
-                keyword, categoryId, brandId, certificationId, minPrice, maxPrice, minEcoScore, true
+                keyword, categoryId, brandId, certificationId, minPrice, maxPrice, minEcoScore, true, true
         );
 
         Page<Product> productPage = productRepository.findAll(spec, pageable);
@@ -67,8 +67,10 @@ public class ProductServiceImpl implements ProductService {
         Product product = productRepository.findById(productId)
                 .orElseThrow(() -> new ResourceNotFoundException("Sản phẩm không tồn tại với ID: " + productId));
 
-        if (!product.isVisible()) {
-            throw new ResourceNotFoundException("Sản phẩm không còn hiển thị với ID: " + productId);
+        if (!product.isVisible()
+                || (product.getCategory() != null && !product.getCategory().isActive())
+                || (product.getBrand() != null && !product.getBrand().isActive())) {
+            throw new ResourceNotFoundException("Sản phẩm không còn hiển thị hoặc thuộc danh mục/thương hiệu đã bị tạm khóa với ID: " + productId);
         }
 
         return mapToProductResponse(product);

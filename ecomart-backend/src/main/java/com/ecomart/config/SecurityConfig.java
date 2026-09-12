@@ -81,7 +81,7 @@ public class SecurityConfig {
                                 "/api/v1/admin/pages", "/api/v1/admin/pages/**"
                         ).hasAnyRole("ADMIN", "MANAGER")
 
-                        // Operations Endpoints (Accessible strictly by MANAGER)
+                        // Operations & Reports Endpoints (Accessible by both ADMIN and MANAGER)
                         .requestMatchers(
                                 "/api/v1/admin/products", "/api/v1/admin/products/**",
                                 "/api/v1/admin/categories", "/api/v1/admin/categories/**",
@@ -94,7 +94,7 @@ public class SecurityConfig {
                                 "/api/v1/admin/returns", "/api/v1/admin/returns/**",
                                 "/api/v1/admin/shipping", "/api/v1/admin/shipping/**",
                                 "/api/v1/admin/policies", "/api/v1/admin/policies/**"
-                        ).hasRole("MANAGER")
+                        ).hasAnyRole("ADMIN", "MANAGER")
 
                         // Default Admin Endpoints
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")

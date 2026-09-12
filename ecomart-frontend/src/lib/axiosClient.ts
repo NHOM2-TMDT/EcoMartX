@@ -33,13 +33,6 @@ const processQueue = (
 };
 
 /**
- * Bắn Toast qua custom event — ToastContext.tsx sẽ lắng nghe sự kiện "app:toast" này
- */
-const emitToast = (type: 'error' | 'warning' | 'info' | 'success', message: string): void => {
-  window.dispatchEvent(new CustomEvent('app:toast', { detail: { type, message } }));
-};
-
-/**
  * Instance Axios được cấu hình Type-safe cho toàn bộ ứng dụng EcoMart
  */
 const axiosClient: AxiosInstance = axios.create({
@@ -48,7 +41,6 @@ const axiosClient: AxiosInstance = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
-  timeout: 15000, // tránh request treo vô thời hạn khi mạng chậm/backend đứng
 });
 
 /**
@@ -66,8 +58,7 @@ axiosClient.interceptors.request.use(
 );
 
 /**
- * Response Interceptor: Xử lý dữ liệu trả về, hàng đợi Silent Refresh Token khi 401,
- * cảnh báo Rate Limit khi 429, và Toast lỗi chuẩn cho các trường hợp còn lại
+ * Response Interceptor: Xử lý dữ liệu trả về và hàng đợi Silent Refresh Token khi nhận lỗi 401
  */
 axiosClient.interceptors.response.use(
   (response: AxiosResponse) => response.data,
@@ -81,17 +72,23 @@ axiosClient.interceptors.response.use(
       return Promise.reject(customError);
     }
 
-    // ---- 429: Rate Limit / Cooldown ----
-    if (customError.response?.status === 429) {
-      const retryAfter = customError.response.headers?.['retry-after'];
-      const seconds = retryAfter ? Number(retryAfter) : null;
-      emitToast(
-        'warning',
-        seconds
-          ? `Bạn thao tác quá nhanh, vui lòng thử lại sau ${seconds} giây.`
-          : 'Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút.'
-      );
-      return Promise.reject(customError);
+    // Nếu gặp lỗi 403 Forbidden do tài khoản bị khóa
+    if (customError.response?.status === 403) {
+      const responseData = customError.response.data as { code?: string; message?: string } | undefined;
+      const isLocked =
+        responseData?.code === 'ACCOUNT_LOCKED' ||
+        (typeof responseData?.message === 'string' && responseData.message.toLowerCase().includes('khóa'));
+
+      if (isLocked) {
+        localStorage.removeItem('accessToken');
+        localStorage.removeItem('refreshToken');
+        localStorage.removeItem('user');
+        window.dispatchEvent(new CustomEvent('account_locked', { detail: responseData?.message }));
+        if (window.location.pathname !== '/login') {
+          window.location.href = '/login?reason=locked';
+        }
+        return Promise.reject(customError);
+      }
     }
 
     // Nếu gặp lỗi 401 Unauthorized và request chưa từng được retry
@@ -166,12 +163,6 @@ axiosClient.interceptors.response.use(
         isRefreshing = false;
       }
     }
-
-    // ---- Toast lỗi chuẩn cho các trường hợp còn lại (400, 403, 404, 500...) ----
-    const message =
-      (customError.response?.data as { message?: string } | undefined)?.message ||
-      'Đã có lỗi xảy ra, vui lòng thử lại.';
-    emitToast('error', message);
 
     return Promise.reject(customError);
   }

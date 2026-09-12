@@ -124,6 +124,10 @@ public class AuthServiceImpl implements AuthService {
         User user = userRepository.findByEmail(normalizedEmail)
                 .orElseThrow(() -> new ResourceNotFoundException("Tài khoản không tồn tại."));
 
+        if (!user.isActive()) {
+            throw new ForbiddenException("Tài khoản của bạn đã bị khóa.");
+        }
+
         user.setEmailVerified(true);
         userRepository.save(user);
 
@@ -148,6 +152,10 @@ public class AuthServiceImpl implements AuthService {
         String normalizedEmail = request.getEmail().trim().toLowerCase();
         User user = userRepository.findByEmail(normalizedEmail)
                 .orElseThrow(() -> new ResourceNotFoundException("Tài khoản với email này không tồn tại."));
+
+        if (!user.isActive()) {
+            throw new ForbiddenException("Tài khoản của bạn đã bị khóa.");
+        }
 
         if (user.isEmailVerified()) {
             throw new BadRequestException("Tài khoản này đã được xác thực email trước đó.");
@@ -252,6 +260,10 @@ public class AuthServiceImpl implements AuthService {
         User user = userRepository.findByEmail(normalizedEmail)
                 .orElseThrow(() -> new ResourceNotFoundException("Tài khoản với email này không tồn tại."));
 
+        if (!user.isActive()) {
+            throw new ForbiddenException("Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên để được hỗ trợ.");
+        }
+
         // Kiểm tra Cooldown 60s & Rate Limit 5/15p
         checkPasswordResetCooldownAndRateLimit(user);
 
@@ -287,6 +299,10 @@ public class AuthServiceImpl implements AuthService {
         String normalizedEmail = request.getEmail().trim().toLowerCase();
         User user = userRepository.findByEmail(normalizedEmail)
                 .orElseThrow(() -> new ResourceNotFoundException("Tài khoản không tồn tại."));
+
+        if (!user.isActive()) {
+            throw new ForbiddenException("Tài khoản của bạn đã bị khóa.");
+        }
 
         PasswordResetToken resetToken = passwordResetTokenRepository
                 .findFirstByUserAndIsUsedFalseOrderByCreatedAtDesc(user)
@@ -331,6 +347,9 @@ public class AuthServiceImpl implements AuthService {
         }
 
         User user = resetToken.getUser();
+        if (!user.isActive()) {
+            throw new ForbiddenException("Tài khoản của bạn đã bị khóa.");
+        }
         user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
         userRepository.save(user);
 

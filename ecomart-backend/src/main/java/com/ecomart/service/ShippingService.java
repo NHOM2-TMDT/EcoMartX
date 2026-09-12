@@ -37,4 +37,6 @@ public interface ShippingService {
     ShippingOrderResponse advanceSimulationStep(String trackingNumber);
 
     List<ShippingOrderResponse> advanceAllActiveShipments();
+
+    void cancelForwardShipping(Long orderId, String reason);
 }

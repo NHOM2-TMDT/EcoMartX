@@ -20,4 +20,5 @@ public class OrderItemResponse {
     private BigDecimal unitPrice;
     private Integer quantity;
     private BigDecimal lineTotal;
+    private String returnStatus;
 }

@@ -65,6 +65,7 @@ const getPaymentStatusConfig = (status?: string): { label: string; color: string
     PAID: { label: 'Đã TT', color: 'bg-emerald-100 text-emerald-700' },
     FAILED: { label: 'TT thất bại', color: 'bg-rose-100 text-rose-700' },
     REFUNDED: { label: 'Đã hoàn', color: 'bg-blue-100 text-blue-700' },
+    PARTIALLY_REFUNDED: { label: 'Hoàn 1 phần', color: 'bg-indigo-100 text-indigo-700' },
   };
   return map[status] ?? { label: status, color: 'bg-slate-100 text-slate-700' };
 };

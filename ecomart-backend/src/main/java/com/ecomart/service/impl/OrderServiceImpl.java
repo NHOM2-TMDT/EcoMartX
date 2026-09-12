@@ -32,12 +32,17 @@ import com.ecomart.entity.enums.PolicyType;
 import com.ecomart.service.PolicyService;
 import com.ecomart.service.ShippingService;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class OrderServiceImpl implements OrderService {
@@ -60,6 +65,10 @@ public class OrderServiceImpl implements OrderService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Người dùng không tồn tại với ID: " + userId));
 
+        if (!user.isActive()) {
+            throw new ForbiddenException("Tài khoản của bạn đã bị tạm khóa. Không thể thực hiện đặt hàng.");
+        }
+
         Address address = addressRepository.findById(request.getAddressId())
                 .orElseThrow(() -> new ResourceNotFoundException("Địa chỉ giao hàng không tồn tại với ID: " + request.getAddressId()));
 
@@ -74,8 +83,33 @@ public class OrderServiceImpl implements OrderService {
             throw new UnprocessableEntityException("Giỏ hàng đang trống, không thể đặt hàng");
         }
 
-        // Validate stock and visibility for all items before placing order
-        List<Long> productIds = cart.getItems().stream()
+        // Xác định danh sách sản phẩm được chọn để mua (Hỗ trợ mua một phần giỏ hàng)
+        List<CartItem> itemsToProcess;
+        if (request.getCartItemIds() != null && !request.getCartItemIds().isEmpty()) {
+            Set<Long> requestedIds = new HashSet<>(request.getCartItemIds());
+            Set<Long> userCartItemIds = cart.getItems().stream()
+                    .map(CartItem::getId)
+                    .collect(Collectors.toSet());
+
+            // Chống IDOR: Xác thực tất cả cartItemIds yêu cầu phải thuộc giỏ hàng của chính user
+            boolean hasForeignItem = requestedIds.stream().anyMatch(id -> !userCartItemIds.contains(id));
+            if (hasForeignItem) {
+                throw new ForbiddenException("Phát hiện sản phẩm không thuộc quyền sở hữu trong giỏ hàng của bạn.");
+            }
+
+            itemsToProcess = cart.getItems().stream()
+                    .filter(item -> requestedIds.contains(item.getId()))
+                    .toList();
+
+            if (itemsToProcess.isEmpty()) {
+                throw new UnprocessableEntityException("Không tìm thấy sản phẩm nào được chọn trong giỏ hàng để đặt hàng");
+            }
+        } else {
+            itemsToProcess = cart.getItems();
+        }
+
+        // Tối ưu hiệu năng & lock: Chỉ khóa tồn kho đúng các sản phẩm được chọn mua (sắp xếp để tránh Deadlock)
+        List<Long> productIds = itemsToProcess.stream()
                 .map(item -> item.getProduct().getId())
                 .distinct()
                 .sorted()
@@ -88,10 +122,12 @@ public class OrderServiceImpl implements OrderService {
         List<OrderItem> orderItems = new ArrayList<>();
         BigDecimal totalAmount = BigDecimal.ZERO;
 
-        for (CartItem cartItem : cart.getItems()) {
+        for (CartItem cartItem : itemsToProcess) {
             Product product = cartItem.getProduct();
-            if (!product.isVisible()) {
-                throw new UnprocessableEntityException("Sản phẩm '" + product.getName() + "' tạm thời không khả dụng để đặt hàng");
+            if (!product.isVisible()
+                    || (product.getCategory() != null && !product.getCategory().isActive())
+                    || (product.getBrand() != null && !product.getBrand().isActive())) {
+                throw new UnprocessableEntityException("Sản phẩm '" + product.getName() + "' tạm thời không khả dụng để đặt hàng do bị ẩn hoặc danh mục/thương hiệu đã bị tạm khóa");
             }
 
             Inventory inventory = inventoryMap.get(product.getId());
@@ -143,13 +179,18 @@ public class OrderServiceImpl implements OrderService {
 
         for (OrderItem item : orderItems) {
             item.setOrder(savedOrder);
-            orderItemRepository.save(item);
         }
+        orderItemRepository.saveAll(orderItems);
         savedOrder.setItems(orderItems);
 
-        // Clear cart
-        cartItemRepository.deleteAllByCartId(cart.getId());
-        cart.getItems().clear();
+        // Xóa giỏ hàng có chọn lọc: Chỉ xóa những món đã được đặt, giữ nguyên các món còn lại
+        if (request.getCartItemIds() != null && !request.getCartItemIds().isEmpty()) {
+            cartItemRepository.deleteAll(itemsToProcess);
+            cart.getItems().removeAll(itemsToProcess);
+        } else {
+            cartItemRepository.deleteAllByCartId(cart.getId());
+            cart.getItems().clear();
+        }
 
         // Handle online payment gateway transaction URL
         String paymentUrl = null;
@@ -209,6 +250,10 @@ public class OrderServiceImpl implements OrderService {
             throw new ForbiddenException("Bạn không có quyền truy cập đơn hàng này");
         }
 
+        if (!order.getUser().isActive()) {
+            throw new ForbiddenException("Tài khoản của bạn đã bị khóa.");
+        }
+
         return mapToOrderResponse(order);
     }
 
@@ -222,8 +267,19 @@ public class OrderServiceImpl implements OrderService {
             throw new ForbiddenException("Bạn không có quyền thao tác trên đơn hàng này");
         }
 
-        if (order.getStatus() != OrderStatus.PENDING) {
-            throw new ConflictException("Chỉ có thể hủy đơn hàng khi đang ở trạng thái Chờ xác nhận (PENDING)");
+        if (!order.getUser().isActive()) {
+            throw new ForbiddenException("Tài khoản của bạn đã bị khóa.");
+        }
+
+        if (order.getStatus() != OrderStatus.PENDING && order.getStatus() != OrderStatus.CONFIRMED) {
+            throw new ConflictException("Chỉ có thể hủy đơn hàng khi đang ở trạng thái Chờ xác nhận (PENDING) hoặc Đã xác nhận (CONFIRMED)");
+        }
+
+        if (order.getStatus() == OrderStatus.CONFIRMED) {
+            ShippingOrderResponse forwardShipment = shippingService.getForwardShippingByOrderId(order.getId());
+            if (forwardShipment != null && forwardShipment.getStatus() != ShippingStatus.READY_TO_PICK) {
+                throw new ConflictException("Đơn hàng đã được bàn giao cho đơn vị vận chuyển, không thể hủy.");
+            }
         }
 
         // Restore inventory stock
@@ -234,6 +290,14 @@ public class OrderServiceImpl implements OrderService {
         order.setCancelledAt(LocalDateTime.now());
 
         Order savedOrder = orderRepository.save(order);
+
+        // Cancel forward shipping order
+        try {
+            shippingService.cancelForwardShipping(order.getId(), "Khách hàng hủy đơn");
+        } catch (Exception e) {
+            log.error("Lỗi khi hủy vận đơn cho đơn hàng {}: {}", order.getOrderCode(), e.getMessage());
+        }
+
         return mapToOrderResponse(savedOrder);
     }
 
@@ -245,6 +309,10 @@ public class OrderServiceImpl implements OrderService {
 
         if (!order.getUser().getId().equals(userId)) {
             throw new ForbiddenException("Bạn không có quyền thao tác trên đơn hàng này");
+        }
+
+        if (!order.getUser().isActive()) {
+            throw new ForbiddenException("Tài khoản của bạn đã bị khóa. Không thể thực hiện thanh toán.");
         }
 
         if (order.getStatus() != OrderStatus.PENDING) {
@@ -367,6 +435,14 @@ public class OrderServiceImpl implements OrderService {
         order.setCancelledAt(LocalDateTime.now());
 
         Order savedOrder = orderRepository.save(order);
+
+        // Cancel forward shipping order
+        try {
+            shippingService.cancelForwardShipping(savedOrder.getId(), "Quản trị viên hủy đơn: " + request.getCancellationReason());
+        } catch (Exception e) {
+            log.error("Lỗi khi hủy vận đơn cho đơn hàng {}: {}", savedOrder.getOrderCode(), e.getMessage());
+        }
+
         return mapToOrderResponse(savedOrder);
     }
 
@@ -419,8 +495,8 @@ public class OrderServiceImpl implements OrderService {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Đơn hàng không tồn tại với ID: " + orderId));
 
-        if (request.getPaymentStatus() != PaymentStatus.REFUNDED) {
-            throw new ConflictException("Chỉ hỗ trợ cập nhật trạng thái thanh toán thành REFUNDED");
+        if (request.getPaymentStatus() != PaymentStatus.REFUNDED && request.getPaymentStatus() != PaymentStatus.PARTIALLY_REFUNDED) {
+            throw new ConflictException("Chỉ hỗ trợ cập nhật trạng thái thanh toán thành REFUNDED hoặc PARTIALLY_REFUNDED");
         }
 
         if (order.getStatus() != OrderStatus.CANCELLED) {
@@ -431,11 +507,11 @@ public class OrderServiceImpl implements OrderService {
             throw new ConflictException("Không áp dụng hoàn tiền hệ thống cho đơn hàng COD");
         }
 
-        if (order.getPaymentStatus() != PaymentStatus.PAID) {
+        if (order.getPaymentStatus() != PaymentStatus.PAID && order.getPaymentStatus() != PaymentStatus.PARTIALLY_REFUNDED) {
             throw new ConflictException("Chỉ có thể hoàn tiền cho đơn hàng đã thanh toán trước đó (PAID)");
         }
 
-        order.setPaymentStatus(PaymentStatus.REFUNDED);
+        order.setPaymentStatus(request.getPaymentStatus());
         Order savedOrder = orderRepository.save(order);
         return mapToOrderResponse(savedOrder);
     }
@@ -515,6 +591,7 @@ public class OrderServiceImpl implements OrderService {
                         .unitPrice(item.getUnitPrice())
                         .quantity(item.getQuantity())
                         .lineTotal(item.getLineTotal())
+                        .returnStatus(item.getReturnStatus())
                         .build());
             }
         }

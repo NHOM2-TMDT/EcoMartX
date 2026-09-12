@@ -458,7 +458,11 @@ export const Header: React.FC = () => {
                             : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
                         }`}
                       >
-                        {isAdmin ? 'Quản trị viên (Admin)' : 'Quản lý'}
+                        {isAdmin
+                           ? 'Quản trị viên (Admin)'
+                           : user?.role === 'MANAGER'
+                              ? 'Quản lý'
+                              : 'Khách hàng thành viên'}
                       </span>
                     </div>
                   </div>

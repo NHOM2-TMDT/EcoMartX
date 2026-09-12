@@ -28,8 +28,7 @@ const getBreadcrumbs = (pathname: string): BreadcrumbItem[] | null => {
     if (pathname === '/admin/settings') {
       return [
         dashboardItem,
-        { label: 'Quản trị người dùng', path: '/admin/users' },
-        { label: 'Cài đặt cửa hàng' },
+        { label: 'Cài đặt cửa hàng & Bảo mật' },
       ];
     }
     if (pathname === '/admin/profile') {
@@ -66,6 +65,22 @@ const getBreadcrumbs = (pathname: string): BreadcrumbItem[] | null => {
         { label: 'Quản lý đơn hàng', path: '/manager/orders' },
         { label: 'Chi tiết đơn hàng' },
       ];
+    }
+    if (pathname === '/manager/shipping') {
+      return [dashboardItem, { label: 'Quản lý vận chuyển' }];
+    }
+    if (pathname === '/manager/returns') {
+      return [dashboardItem, { label: 'Quản lý đổi trả & QC' }];
+    }
+    if (pathname.startsWith('/manager/returns/')) {
+      return [
+        dashboardItem,
+        { label: 'Quản lý đổi trả & QC', path: '/manager/returns' },
+        { label: 'Chi tiết đổi trả & thẩm định QC' },
+      ];
+    }
+    if (pathname === '/manager/policies') {
+      return [dashboardItem, { label: 'Chính sách bán hàng' }];
     }
     if (pathname === '/manager/reviews') {
       return [dashboardItem, { label: 'Quản lý đánh giá' }];

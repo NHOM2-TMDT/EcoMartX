@@ -10,6 +10,7 @@ import com.ecomart.entity.*;
 import com.ecomart.entity.enums.OrderStatus;
 import com.ecomart.entity.enums.PaymentMethod;
 import com.ecomart.entity.enums.PaymentStatus;
+import com.ecomart.entity.enums.ShippingStatus;
 import com.ecomart.exception.ConflictException;
 import com.ecomart.exception.ForbiddenException;
 import com.ecomart.exception.ResourceNotFoundException;
@@ -177,6 +178,72 @@ class OrderServiceTest {
     }
 
     @Test
+    @DisplayName("Đặt hàng một phần giỏ hàng: chỉ trừ tồn kho và xóa các sản phẩm được chọn mua")
+    void createOrder_Success_PartialCart() {
+        Product product2 = Product.builder()
+                .id(101L)
+                .name("Túi vải Canvas")
+                .sellingPrice(BigDecimal.valueOf(50000))
+                .isVisible(true)
+                .build();
+        CartItem cartItem2 = CartItem.builder().id(2L).product(product2).quantity(1).build();
+        cart.getItems().add(cartItem2);
+
+        CreateOrderRequest request = CreateOrderRequest.builder()
+                .addressId(10L)
+                .paymentMethod(PaymentMethod.COD)
+                .cartItemIds(List.of(1L)) // Chỉ mua item 1, để lại item 2
+                .build();
+
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(addressRepository.findById(10L)).thenReturn(Optional.of(address));
+        when(cartRepository.findByUserId(1L)).thenReturn(Optional.of(cart));
+        when(inventoryRepository.findAllByProductIdsWithLock(List.of(100L))).thenReturn(List.of(inventory));
+        when(orderRepository.save(any(Order.class))).thenReturn(order);
+
+        CreateOrderResponse response = orderService.createOrder(1L, request);
+
+        assertThat(response).isNotNull();
+        assertThat(inventory.getQuantity()).isEqualTo(8); // chỉ trừ tồn kho product 1
+        verify(cartItemRepository, times(1)).deleteAll(List.of(cartItem));
+        assertThat(cart.getItems()).containsExactly(cartItem2); // Item 2 vẫn còn nguyên trong giỏ!
+    }
+
+    @Test
+    @DisplayName("Đặt hàng ném ForbiddenException khi cartItemIds chứa sản phẩm không thuộc giỏ của user (Chống IDOR)")
+    void createOrder_ThrowsForbidden_WhenCartItemDoesNotBelongToUser() {
+        CreateOrderRequest request = CreateOrderRequest.builder()
+                .addressId(10L)
+                .paymentMethod(PaymentMethod.COD)
+                .cartItemIds(List.of(999L)) // ID giả mạo
+                .build();
+
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(addressRepository.findById(10L)).thenReturn(Optional.of(address));
+        when(cartRepository.findByUserId(1L)).thenReturn(Optional.of(cart));
+
+        assertThatThrownBy(() -> orderService.createOrder(1L, request))
+                .isInstanceOf(com.ecomart.exception.ForbiddenException.class)
+                .hasMessageContaining("Phát hiện sản phẩm không thuộc quyền sở hữu");
+    }
+
+    @Test
+    @DisplayName("Đặt hàng ném ForbiddenException khi tài khoản người dùng đã bị khóa (isActive = false)")
+    void createOrder_ThrowsForbidden_WhenUserIsInactive() {
+        user.setActive(false);
+        CreateOrderRequest request = CreateOrderRequest.builder()
+                .addressId(10L)
+                .paymentMethod(PaymentMethod.COD)
+                .build();
+
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+
+        assertThatThrownBy(() -> orderService.createOrder(1L, request))
+                .isInstanceOf(com.ecomart.exception.ForbiddenException.class)
+                .hasMessageContaining("Tài khoản của bạn đã bị tạm khóa");
+    }
+
+    @Test
     @DisplayName("Retry payment tạo một PaymentTransaction PENDING mới với paymentRef độc nhất")
     void retryPayment_CreatesNewPendingPaymentTransactionWithUniquePaymentRef_WhenPreviousPaymentFailed() {
         order.setPaymentMethod(PaymentMethod.VNPAY);
@@ -286,14 +353,14 @@ class OrderServiceTest {
     }
 
     @Test
-    @DisplayName("Ném 409 khi khách hàng hủy đơn đã CONFIRMED")
-    void cancelCustomerOrder_Throws409_WhenNotPending() {
-        order.setStatus(OrderStatus.CONFIRMED);
+    @DisplayName("Ném 409 khi khách hàng hủy đơn đã COMPLETED")
+    void cancelCustomerOrder_Throws409_WhenCompleted() {
+        order.setStatus(OrderStatus.COMPLETED);
         when(orderRepository.findById(1000L)).thenReturn(Optional.of(order));
 
         assertThatThrownBy(() -> orderService.cancelCustomerOrder(1L, 1000L))
                 .isInstanceOf(ConflictException.class)
-                .hasMessageContaining("Chỉ có thể hủy đơn hàng khi đang ở trạng thái Chờ xác nhận");
+                .hasMessageContaining("Chỉ có thể hủy đơn hàng khi đang ở trạng thái Chờ xác nhận (PENDING) hoặc Đã xác nhận (CONFIRMED)");
     }
 
     @Test
@@ -322,7 +389,7 @@ class OrderServiceTest {
     }
 
     @Test
-    @DisplayName("Admin hủy đơn kèm lý do thành công: hoàn tồn kho")
+    @DisplayName("Admin hủy đơn kèm lý do thành công: hoàn tồn kho và hủy vận đơn")
     void cancelAdminOrder_Success_RestoresStock() {
         AdminCancelOrderRequest request = AdminCancelOrderRequest.builder().cancellationReason("Hết hàng đột xuất").build();
 
@@ -335,6 +402,57 @@ class OrderServiceTest {
         assertThat(order.getStatus()).isEqualTo(OrderStatus.CANCELLED);
         assertThat(order.getCancellationReason()).isEqualTo("Hết hàng đột xuất");
         verify(inventoryRepository, times(1)).incrementStock(100L, 2);
+        verify(shippingService, times(1)).cancelForwardShipping(eq(1000L), anyString());
+    }
+
+    @Test
+    @DisplayName("Khách hàng hủy đơn PENDING thành công: hoàn tồn kho và hủy vận đơn")
+    void cancelCustomerOrder_Success_Pending() {
+        when(orderRepository.findById(1000L)).thenReturn(Optional.of(order));
+        when(orderRepository.save(any(Order.class))).thenReturn(order);
+
+        OrderResponse response = orderService.cancelCustomerOrder(1L, 1000L);
+
+        assertThat(response).isNotNull();
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.CANCELLED);
+        verify(inventoryRepository, times(1)).incrementStock(100L, 2);
+        verify(shippingService, times(1)).cancelForwardShipping(eq(1000L), anyString());
+    }
+
+    @Test
+    @DisplayName("Khách hàng hủy đơn CONFIRMED thành công khi hàng chưa giao: hoàn tồn kho và hủy vận đơn")
+    void cancelCustomerOrder_Success_Confirmed_BeforeDelivered() {
+        order.setStatus(OrderStatus.CONFIRMED);
+        when(orderRepository.findById(1000L)).thenReturn(Optional.of(order));
+        when(orderRepository.save(any(Order.class))).thenReturn(order);
+        when(shippingService.getForwardShippingByOrderId(1000L)).thenReturn(
+                com.ecomart.dto.response.ShippingOrderResponse.builder()
+                        .status(ShippingStatus.READY_TO_PICK)
+                        .build()
+        );
+
+        OrderResponse response = orderService.cancelCustomerOrder(1L, 1000L);
+
+        assertThat(response).isNotNull();
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.CANCELLED);
+        verify(inventoryRepository, times(1)).incrementStock(100L, 2);
+        verify(shippingService, times(1)).cancelForwardShipping(eq(1000L), anyString());
+    }
+
+    @Test
+    @DisplayName("Khách hàng hủy đơn CONFIRMED thất bại khi hàng đã bắt đầu vận chuyển (DELIVERING)")
+    void cancelCustomerOrder_ThrowsConflict_WhenShippingStarted() {
+        order.setStatus(OrderStatus.CONFIRMED);
+        when(orderRepository.findById(1000L)).thenReturn(Optional.of(order));
+        when(shippingService.getForwardShippingByOrderId(1000L)).thenReturn(
+                com.ecomart.dto.response.ShippingOrderResponse.builder()
+                        .status(ShippingStatus.DELIVERING)
+                        .build()
+        );
+
+        assertThatThrownBy(() -> orderService.cancelCustomerOrder(1L, 1000L))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("Đơn hàng đã được bàn giao cho đơn vị vận chuyển, không thể hủy.");
     }
 
     @Test
@@ -410,5 +528,43 @@ class OrderServiceTest {
         assertThatThrownBy(() -> orderService.approvePayment(1000L))
                 .isInstanceOf(ConflictException.class)
                 .hasMessageContaining("Đơn hàng đã ở trạng thái Đã thanh toán (PAID)");
+    }
+
+    @Test
+    @DisplayName("Ném 403 khi người dùng bị khóa cố gắng đặt hàng")
+    void createOrder_Throws403_WhenUserLocked() {
+        user.setActive(false);
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+
+        CreateOrderRequest request = CreateOrderRequest.builder()
+                .addressId(10L)
+                .paymentMethod(PaymentMethod.COD)
+                .build();
+
+        assertThatThrownBy(() -> orderService.createOrder(1L, request))
+                .isInstanceOf(ForbiddenException.class)
+                .hasMessageContaining("Tài khoản của bạn đã bị tạm khóa");
+    }
+
+    @Test
+    @DisplayName("Ném 403 khi người dùng bị khóa cố gắng thanh toán lại đơn hàng")
+    void retryPayment_Throws403_WhenUserLocked() {
+        user.setActive(false);
+        when(orderRepository.findById(1000L)).thenReturn(Optional.of(order));
+
+        assertThatThrownBy(() -> orderService.retryPayment(1L, 1000L))
+                .isInstanceOf(ForbiddenException.class)
+                .hasMessageContaining("Tài khoản của bạn đã bị khóa");
+    }
+
+    @Test
+    @DisplayName("Ném 403 khi người dùng bị khóa cố gắng hủy đơn hàng")
+    void cancelCustomerOrder_Throws403_WhenUserLocked() {
+        user.setActive(false);
+        when(orderRepository.findById(1000L)).thenReturn(Optional.of(order));
+
+        assertThatThrownBy(() -> orderService.cancelCustomerOrder(1L, 1000L))
+                .isInstanceOf(ForbiddenException.class)
+                .hasMessageContaining("Tài khoản của bạn đã bị khóa");
     }
 }

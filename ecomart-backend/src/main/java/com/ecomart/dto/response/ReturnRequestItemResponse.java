@@ -19,4 +19,9 @@ public class ReturnRequestItemResponse {
     private Integer quantity;
     private BigDecimal unitPrice;
     private BigDecimal lineTotal;
+    private BigDecimal refundAmount;
+
+    public String getProductImage() {
+        return productImageUrl;
+    }
 }

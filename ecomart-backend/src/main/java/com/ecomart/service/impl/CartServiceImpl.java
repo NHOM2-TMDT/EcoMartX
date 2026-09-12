@@ -42,12 +42,17 @@ public class CartServiceImpl implements CartService {
     @Transactional
     public CartResponse addToCart(Long userId, AddToCartRequest request) {
         Cart cart = getOrCreateCart(userId);
+        if (!cart.getUser().isActive()) {
+            throw new ForbiddenException("Tài khoản của bạn đã bị khóa.");
+        }
 
         Product product = productRepository.findById(request.getProductId())
                 .orElseThrow(() -> new ResourceNotFoundException("Sản phẩm không tồn tại với ID: " + request.getProductId()));
 
-        if (!product.isVisible()) {
-            throw new UnprocessableEntityException("Sản phẩm tạm thời không khả dụng để thêm vào giỏ hàng");
+        if (!product.isVisible()
+                || (product.getCategory() != null && !product.getCategory().isActive())
+                || (product.getBrand() != null && !product.getBrand().isActive())) {
+            throw new UnprocessableEntityException("Sản phẩm không khả dụng hoặc thuộc danh mục/thương hiệu đã bị tạm khóa");
         }
 
         int availableStock = getAvailableStock(product);
@@ -88,9 +93,15 @@ public class CartServiceImpl implements CartService {
             throw new ForbiddenException("Bạn không có quyền thao tác trên mục giỏ hàng này");
         }
 
+        if (!cartItem.getCart().getUser().isActive()) {
+            throw new ForbiddenException("Tài khoản của bạn đã bị khóa.");
+        }
+
         Product product = cartItem.getProduct();
-        if (!product.isVisible()) {
-            throw new UnprocessableEntityException("Sản phẩm này hiện không còn khả dụng để cập nhật số lượng");
+        if (!product.isVisible()
+                || (product.getCategory() != null && !product.getCategory().isActive())
+                || (product.getBrand() != null && !product.getBrand().isActive())) {
+            throw new UnprocessableEntityException("Sản phẩm này hiện không còn khả dụng để cập nhật số lượng do bị ẩn hoặc thuộc danh mục/thương hiệu đã bị khóa");
         }
 
         int availableStock = getAvailableStock(product);
@@ -133,6 +144,9 @@ public class CartServiceImpl implements CartService {
                 .orElseGet(() -> {
                     User user = userRepository.findById(userId)
                             .orElseThrow(() -> new ResourceNotFoundException("Người dùng không tồn tại với ID: " + userId));
+                    if (!user.isActive()) {
+                        throw new ForbiddenException("Tài khoản của bạn đã bị khóa.");
+                    }
                     Cart newCart = Cart.builder()
                             .user(user)
                             .items(new ArrayList<>())
@@ -154,7 +168,10 @@ public class CartServiceImpl implements CartService {
             for (CartItem item : cart.getItems()) {
                 Product product = item.getProduct();
                 int stock = getAvailableStock(product);
-                boolean isAvailable = product.isVisible() && (stock >= item.getQuantity());
+                boolean isCategoryActive = product.getCategory() == null || product.getCategory().isActive();
+                boolean isBrandActive = product.getBrand() == null || product.getBrand().isActive();
+                boolean isLiveAndVisible = product.isVisible() && isCategoryActive && isBrandActive;
+                boolean isAvailable = isLiveAndVisible && (stock >= item.getQuantity());
 
                 BigDecimal subtotal = product.getSellingPrice().multiply(BigDecimal.valueOf(item.getQuantity()));
 
@@ -175,7 +192,7 @@ public class CartServiceImpl implements CartService {
                         .quantity(item.getQuantity())
                         .subtotal(subtotal)
                         .quantityInStock(stock)
-                        .isVisible(product.isVisible())
+                        .isVisible(isLiveAndVisible)
                         .isAvailable(isAvailable)
                         .build());
             }

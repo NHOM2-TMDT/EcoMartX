@@ -16,7 +16,6 @@ import { usePublicBrands } from '../../hooks/usePublicBrands';
 import { usePublicCertifications } from '../../hooks/usePublicCertifications';
 import { AdminProductModal } from '../../components/product/AdminProductModal';
 import { EcoScoreBadge } from '../../components/product/EcoScoreBadge';
-import { TablePagination } from '../../components/ui/TablePagination';
 import { useToast } from '../../context/ToastContext';
 import { Product, AdminProductFilterParams, CustomAxiosError } from '../../types';
 
@@ -30,10 +29,6 @@ export const ManagerProductPage: React.FC = () => {
   const [filterStatus, setFilterStatus] = useState<
     'ALL' | 'VISIBLE' | 'HIDDEN' | 'OUT_OF_STOCK'
   >('ALL');
-
-  // Pagination state
-  const [currentPage, setCurrentPage] = useState<number>(1);
-  const pageSize = 10;
 
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
@@ -152,30 +147,37 @@ export const ManagerProductPage: React.FC = () => {
     }
   };
 
+  const isProductLive = (p: Product): boolean => {
+    const isCategoryActive = p.category?.isActive ?? true;
+    const isBrandActive = p.brand?.isActive ?? true;
+    return p.isVisible && isCategoryActive && isBrandActive;
+  };
+
+  const liveCount = useMemo(
+    () => products.filter(isProductLive).length,
+    [products]
+  );
+
+  const hiddenOrLockedCount = useMemo(
+    () => products.filter((p) => !isProductLive(p)).length,
+    [products]
+  );
+
+  const outOfStockCount = useMemo(
+    () => products.filter((p) => p.quantityInStock <= 0).length,
+    [products]
+  );
+
   // 5. Lọc danh sách theo Tab trạng thái
   const filteredProducts = useMemo(() => {
     return products.filter((product) => {
-      const stock = product.quantityInStock ?? (product as unknown as { stockQuantity?: number }).stockQuantity ?? 0;
       if (filterStatus === 'ALL') return true;
-      if (filterStatus === 'VISIBLE') return product.isVisible;
-      if (filterStatus === 'HIDDEN') return !product.isVisible;
-      if (filterStatus === 'OUT_OF_STOCK') return stock <= 0;
+      if (filterStatus === 'VISIBLE') return isProductLive(product);
+      if (filterStatus === 'HIDDEN') return !isProductLive(product);
+      if (filterStatus === 'OUT_OF_STOCK') return product.quantityInStock <= 0;
       return true;
     });
   }, [products, filterStatus]);
-
-  // Reset về trang 1 khi thay đổi bộ lọc
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [debouncedKeyword, selectedCategory, selectedBrand, filterStatus]);
-
-  // Danh sách hiển thị theo trang
-  const paginatedProducts = useMemo(() => {
-    const startIndex = (currentPage - 1) * pageSize;
-    return filteredProducts.slice(startIndex, startIndex + pageSize);
-  }, [filteredProducts, currentPage, pageSize]);
-
-  const totalPages = Math.ceil(filteredProducts.length / pageSize);
 
   // Helper định dạng tiền VNĐ
   const formatCurrency = (amount: number): string => {
@@ -197,6 +199,9 @@ export const ManagerProductPage: React.FC = () => {
             <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
               Quản Lý Sản Phẩm Sinh Thái
             </h1>
+            <p className="text-sm text-slate-500">
+              Quản lý danh mục hàng hóa xanh, chứng nhận sinh thái và kho hàng
+            </p>
           </div>
         </div>
 
@@ -230,7 +235,7 @@ export const ManagerProductPage: React.FC = () => {
               Đang kinh doanh
             </p>
             <p className="text-2xl font-extrabold text-emerald-600 mt-1">
-              {products.filter((p) => p.isVisible).length}
+              {liveCount}
             </p>
           </div>
           <div className="w-10 h-10 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center">
@@ -241,10 +246,10 @@ export const ManagerProductPage: React.FC = () => {
         <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm flex items-center justify-between">
           <div>
             <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
-              Tạm ẩn
+              Tạm ẩn / Bị khóa
             </p>
             <p className="text-2xl font-extrabold text-rose-500 mt-1">
-              {products.filter((p) => !p.isVisible).length}
+              {hiddenOrLockedCount}
             </p>
           </div>
           <div className="w-10 h-10 bg-rose-50 text-rose-500 rounded-xl flex items-center justify-center">
@@ -258,7 +263,7 @@ export const ManagerProductPage: React.FC = () => {
               Hết hàng trong kho
             </p>
             <p className="text-2xl font-extrabold text-amber-500 mt-1">
-              {products.filter((p) => p.quantityInStock <= 0).length}
+              {outOfStockCount}
             </p>
           </div>
           <div className="w-10 h-10 bg-amber-50 text-amber-500 rounded-xl flex items-center justify-center">
@@ -339,7 +344,7 @@ export const ManagerProductPage: React.FC = () => {
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Đang kinh doanh
+              Đang kinh doanh ({liveCount})
             </button>
             <button
               type="button"
@@ -350,7 +355,7 @@ export const ManagerProductPage: React.FC = () => {
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Tạm ẩn
+              Tạm ẩn / Bị khóa ({hiddenOrLockedCount})
             </button>
             <button
               type="button"
@@ -361,7 +366,7 @@ export const ManagerProductPage: React.FC = () => {
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Hết hàng
+              Hết hàng ({outOfStockCount})
             </button>
           </div>
         </div>
@@ -408,11 +413,10 @@ export const ManagerProductPage: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 text-sm">
-                {paginatedProducts.map((product) => {
+                {filteredProducts.map((product) => {
                   const primaryImg =
                     product.images?.find((img) => img.isPrimary)?.imageUrl ||
                     product.images?.[0]?.imageUrl ||
-                    product.thumbnailUrl ||
                     'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?w=300';
 
                   return (
@@ -425,7 +429,7 @@ export const ManagerProductPage: React.FC = () => {
                         #{product.id}
                       </td>
 
-                      {/* Tên sản phẩm & Hình ảnh */}
+                      {/* Ảnh & Tên sản phẩm */}
                       <td className="py-4 px-4">
                         <div className="flex items-center gap-3">
                           <img
@@ -437,108 +441,144 @@ export const ManagerProductPage: React.FC = () => {
                                 'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?w=300';
                             }}
                           />
-                          <div className="space-y-0.5">
-                            <p className="font-bold text-slate-900 line-clamp-1 hover:text-emerald-600 transition-colors">
+                          <div className="max-w-xs">
+                            <p className="font-bold text-slate-900 hover:text-emerald-600 transition-colors line-clamp-2">
                               {product.name}
                             </p>
-                            <p className="text-xs text-slate-400 font-mono">
-                              SKU: {product.sku || `PRD-${product.id}`}
-                            </p>
+                            {product.materialInfo && (
+                              <p className="text-[11px] text-slate-500 truncate mt-0.5">
+                                🌿 {product.materialInfo}
+                              </p>
+                            )}
                           </div>
                         </div>
                       </td>
 
-                    {/* Danh mục */}
-                    <td className="py-4 px-4 text-xs font-semibold text-slate-600">
-                      {product.category?.name || (product as unknown as { categoryName?: string }).categoryName || '---'}
-                    </td>
-
-                    {/* Thương hiệu */}
-                    <td className="py-4 px-4 text-xs font-semibold text-slate-600">
-                      {product.brand?.name || (product as unknown as { brandName?: string }).brandName || '---'}
-                    </td>
-
-                    {/* Giá bán */}
-                    <td className="py-4 px-4 font-bold text-emerald-700 text-sm whitespace-nowrap">
-                      {formatCurrency(product.sellingPrice ?? (product as unknown as { price?: number }).price ?? 0)}
-                    </td>
-
-                    {/* Tồn kho */}
-                    <td className="py-4 px-4 text-center">
-                      {(() => {
-                        const stock = product.quantityInStock ?? (product as unknown as { stockQuantity?: number }).stockQuantity ?? 0;
-                        return (
-                          <span
-                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold whitespace-nowrap ${
-                              stock <= 0
-                                ? 'bg-rose-100 text-rose-700 border border-rose-200'
-                                : stock <= 10
-                                ? 'bg-amber-100 text-amber-800 border border-amber-200'
-                                : 'bg-slate-100 text-slate-700 border border-gray-200'
-                            }`}
-                          >
-                            {stock <= 0 ? 'Hết hàng' : `${stock} món`}
-                          </span>
-                        );
-                      })()}
-                    </td>
-
-                    {/* Điểm EcoScore */}
-                    <td className="py-4 px-4 text-center whitespace-nowrap">
-                      <EcoScoreBadge score={product.ecoScore} showLabel={false} />
-                    </td>
-
-                    {/* Trạng thái hiển thị */}
-                    <td className="py-4 px-4 text-center whitespace-nowrap min-w-[150px]">
-                      <span
-                        className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 shadow-2xs ${
-                          product.isVisible
-                            ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                            : 'bg-rose-100 text-rose-800 border border-rose-200'
-                        }`}
-                      >
-                        <span
-                          className={`w-2 h-2 rounded-full shrink-0 ${
-                            product.isVisible ? 'bg-emerald-500' : 'bg-rose-500'
-                          }`}
-                        />
-                        <span className="whitespace-nowrap tracking-tight">
-                          {product.isVisible ? 'Đang hoạt động' : 'Đang ẩn'}
+                      {/* Danh mục & Hãng */}
+                      <td className="py-4 px-4 text-xs">
+                        <span className="inline-block px-2 py-0.5 bg-slate-100 text-slate-700 font-semibold rounded-md mb-1">
+                          {product.category?.name || '---'}
                         </span>
-                      </span>
-                    </td>
+                        <p className="text-slate-500 font-medium">
+                          {product.brand?.name || '---'}
+                        </p>
+                      </td>
 
-                    {/* Nút hành động */}
-                    <td className="py-4 px-4 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-1.5">
-                        {/* Nút Sửa */}
-                        <button
-                          type="button"
-                          onClick={() => handleOpenEditModal(product)}
-                          className="p-2 text-slate-600 hover:text-emerald-700 bg-slate-100 hover:bg-emerald-100/80 border border-slate-200/80 rounded-xl transition-all shadow-2xs hover:shadow-xs cursor-pointer active:scale-95 flex items-center justify-center"
-                          title="Chỉnh sửa sản phẩm"
-                          aria-label={`Chỉnh sửa sản phẩm ${product.name}`}
-                        >
-                          <Edit2 className="w-4 h-4" />
-                        </button>
+                      {/* Giá bán & Giá gốc */}
+                      <td className="py-4 px-4">
+                        <p className="font-extrabold text-emerald-600 text-sm">
+                          {formatCurrency(product.sellingPrice)}
+                        </p>
+                        {product.originalPrice &&
+                          product.originalPrice > product.sellingPrice && (
+                            <p className="text-xs text-slate-400 line-through">
+                              {formatCurrency(product.originalPrice)}
+                            </p>
+                          )}
+                      </td>
 
-                        {/* Nút Toggle Visibility */}
-                        <button
-                          type="button"
-                          onClick={() => handleToggleVisibility(product)}
-                          className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all ${
-                            product.isVisible
-                              ? 'bg-rose-50 text-rose-600 hover:bg-rose-100'
-                              : 'bg-emerald-50 text-emerald-600 hover:bg-emerald-100'
+                      {/* Tồn kho */}
+                      <td className="py-4 px-4 text-center">
+                        <span
+                          className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold ${
+                            product.quantityInStock > 10
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : product.quantityInStock > 0
+                              ? 'bg-amber-100 text-amber-800'
+                              : 'bg-rose-100 text-rose-800'
                           }`}
-                          title={
-                            product.isVisible ? 'Nhấn để ẩn sản phẩm' : 'Nhấn để hiển thị'
-                          }
                         >
-                          {product.isVisible ? 'Ẩn' : 'Bật'}
-                        </button>
-                      </div>
-                    </td>
+                          {product.quantityInStock > 0
+                            ? `${product.quantityInStock} cái`
+                            : 'Hết hàng'}
+                        </span>
+                      </td>
+
+                      {/* Eco-Score */}
+                      <td className="py-4 px-4">
+                        <EcoScoreBadge
+                          score={product.ecoScore}
+                          showLabel={false}
+                          size="sm"
+                        />
+                      </td>
+
+                      {/* Trạng thái hiển thị */}
+                      <td className="py-4 px-4 text-center">
+                        {(() => {
+                          const isCategoryLocked = product.category && product.category.isActive === false;
+                          const isBrandLocked = product.brand && product.brand.isActive === false;
+
+                          if (!product.isVisible) {
+                            return (
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-700 border border-rose-200">
+                                <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+                                Đang ẩn
+                              </span>
+                            );
+                          }
+                          if (isCategoryLocked) {
+                            return (
+                              <span
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200"
+                                title="Danh mục của sản phẩm này đang bị khóa, sản phẩm tạm thời không hiển thị trên trang chủ"
+                              >
+                                <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                                Khóa (Danh mục)
+                              </span>
+                            );
+                          }
+                          if (isBrandLocked) {
+                            return (
+                              <span
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200"
+                                title="Thương hiệu của sản phẩm này đang bị khóa, sản phẩm tạm thời không hiển thị trên trang chủ"
+                              >
+                                <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                                Khóa (Thương hiệu)
+                              </span>
+                            );
+                          }
+                          return (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700 border border-emerald-200">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                              Hiển thị
+                            </span>
+                          );
+                        })()}
+                      </td>
+
+                      {/* Nút hành động */}
+                      <td className="py-4 px-4 text-right">
+                        <div className="inline-flex items-center gap-1.5">
+                          {/* Nút Sửa */}
+                          <button
+                            type="button"
+                            onClick={() => handleOpenEditModal(product)}
+                            className="p-1.5 text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-all"
+                            title="Chỉnh sửa sản phẩm"
+                            aria-label={`Chỉnh sửa sản phẩm ${product.name}`}
+                          >
+                            <Edit2 className="w-4 h-4" />
+                          </button>
+
+                          {/* Nút Toggle Visibility */}
+                          <button
+                            type="button"
+                            onClick={() => handleToggleVisibility(product)}
+                            className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all ${
+                              product.isVisible
+                                ? 'bg-rose-50 text-rose-600 hover:bg-rose-100'
+                                : 'bg-emerald-50 text-emerald-600 hover:bg-emerald-100'
+                            }`}
+                            title={
+                              product.isVisible ? 'Nhấn để ẩn sản phẩm' : 'Nhấn để hiển thị'
+                            }
+                          >
+                            {product.isVisible ? 'Ẩn' : 'Bật'}
+                          </button>
+                        </div>
+                      </td>
                     </tr>
                   );
                 })}
@@ -546,16 +586,6 @@ export const ManagerProductPage: React.FC = () => {
             </table>
           </div>
         )}
-
-        {/* Table Footer Pagination */}
-        <TablePagination
-          currentPage={currentPage}
-          totalPages={totalPages}
-          totalItems={filteredProducts.length}
-          itemsPerPage={pageSize}
-          onPageChange={(page) => setCurrentPage(page)}
-          itemName="sản phẩm"
-        />
       </div>
 
       {/* Modal Thêm/Sửa Sản phẩm */}

@@ -42,4 +42,12 @@ public class ReturnRequestResponse {
     private List<ReturnRequestItemResponse> items;
     private List<ReturnRequestEvidenceResponse> evidences;
     private ShippingOrderResponse reverseShipping;
+
+    public ReturnRequestType getType() {
+        return requestType;
+    }
+
+    public ShippingOrderResponse getReverseShippingOrder() {
+        return reverseShipping;
+    }
 }

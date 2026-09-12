@@ -33,8 +33,15 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.ecomart.config.WebMvcConfig;
+import com.ecomart.converter.StringToContactStatusConverter;
+import org.springframework.context.annotation.Import;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
+
 @WebMvcTest(AdminContactMessageController.class)
 @AutoConfigureMockMvc(addFilters = false)
+@Import({WebMvcConfig.class, StringToContactStatusConverter.class})
 class AdminContactMessageControllerTest {
 
     @Autowired
@@ -100,5 +107,59 @@ class AdminContactMessageControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data.status").value("RESOLVED"));
+    }
+
+    @Test
+    @DisplayName("GET /api/v1/admin/contact-messages?status=PENDING - Backward compatible chuyển thành ContactStatus.NEW")
+    void getAdminMessages_WithStatusPending_ConvertsToNew() throws Exception {
+        PageResponse<ContactMessageResponse> pageResponse = PageResponse.from(List.of(messageResponse), new PageImpl<>(List.of(messageResponse), PageRequest.of(0, 10), 1));
+
+        when(contactMessageService.getAdminMessages(anyInt(), anyInt(), eq(ContactStatus.NEW), any(), any(), any()))
+                .thenReturn(pageResponse);
+
+        mockMvc.perform(get("/api/v1/admin/contact-messages")
+                        .param("status", "PENDING")
+                        .with(authentication(adminAuthToken))
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true));
+
+        verify(contactMessageService).getAdminMessages(anyInt(), anyInt(), eq(ContactStatus.NEW), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("GET /api/v1/admin/contact-messages?status=NEW - Nhận diện đúng ContactStatus.NEW")
+    void getAdminMessages_WithStatusNew_MapsToNew() throws Exception {
+        PageResponse<ContactMessageResponse> pageResponse = PageResponse.from(List.of(messageResponse), new PageImpl<>(List.of(messageResponse), PageRequest.of(0, 10), 1));
+
+        when(contactMessageService.getAdminMessages(anyInt(), anyInt(), eq(ContactStatus.NEW), any(), any(), any()))
+                .thenReturn(pageResponse);
+
+        mockMvc.perform(get("/api/v1/admin/contact-messages")
+                        .param("status", "NEW")
+                        .with(authentication(adminAuthToken))
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true));
+
+        verify(contactMessageService).getAdminMessages(anyInt(), anyInt(), eq(ContactStatus.NEW), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("GET /api/v1/admin/contact-messages?status=RESOLVED - Nhận diện đúng ContactStatus.RESOLVED")
+    void getAdminMessages_WithStatusResolved_MapsToResolved() throws Exception {
+        PageResponse<ContactMessageResponse> pageResponse = PageResponse.from(List.of(messageResponse), new PageImpl<>(List.of(messageResponse), PageRequest.of(0, 10), 1));
+
+        when(contactMessageService.getAdminMessages(anyInt(), anyInt(), eq(ContactStatus.RESOLVED), any(), any(), any()))
+                .thenReturn(pageResponse);
+
+        mockMvc.perform(get("/api/v1/admin/contact-messages")
+                        .param("status", "RESOLVED")
+                        .with(authentication(adminAuthToken))
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true));
+
+        verify(contactMessageService).getAdminMessages(anyInt(), anyInt(), eq(ContactStatus.RESOLVED), any(), any(), any());
     }
 }

@@ -20,6 +20,7 @@ import java.io.IOException;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtTokenProvider tokenProvider;
+    private final com.ecomart.repository.UserRepository userRepository;
 
     @Override
     protected void doFilterInternal(
@@ -34,6 +35,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 String email = tokenProvider.getEmailFromToken(jwt);
                 Long userId = tokenProvider.getUserIdFromToken(jwt);
                 String role = tokenProvider.getRoleFromToken(jwt);
+
+                Boolean isActive = userRepository.findIsActiveById(userId).orElse(null);
+                if (isActive == null || !isActive) {
+                    SecurityContextHolder.clearContext();
+                    response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                    response.setContentType("application/json;charset=UTF-8");
+                    response.getWriter().write("{\"status\":403,\"code\":\"ACCOUNT_LOCKED\",\"message\":\"Tài khoản của bạn đã bị khóa bởi quản trị viên. Vui lòng liên hệ hỗ trợ.\"}");
+                    return;
+                }
 
                 UserPrincipal userDetails = UserPrincipal.create(userId, email, "", role, true);
                 UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(

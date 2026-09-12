@@ -335,12 +335,8 @@ public class ReturnServiceImpl implements ReturnService {
         request.setStatus(ReturnRequestStatus.CANCELLED);
         ReturnRequest saved = returnRequestRepository.save(request);
 
-        // Reset order item return status
-        for (ReturnRequestItem rri : saved.getItems()) {
-            OrderItem oi = rri.getOrderItem();
-            oi.setReturnStatus("NONE");
-            orderItemRepository.save(oi);
-        }
+        // Reset order item return status safely based on history
+        recalculateOrderItemReturnStatuses(saved.getOrder());
 
         return mapToReturnRequestResponse(saved);
     }
@@ -447,12 +443,8 @@ public class ReturnServiceImpl implements ReturnService {
 
         ReturnRequest saved = returnRequestRepository.save(returnRequest);
 
-        // Reset items status
-        for (ReturnRequestItem rri : saved.getItems()) {
-            OrderItem oi = rri.getOrderItem();
-            oi.setReturnStatus("NONE");
-            orderItemRepository.save(oi);
-        }
+        // Reset items status safely based on history
+        recalculateOrderItemReturnStatuses(saved.getOrder());
 
         // Send email to customer
         emailService.sendReturnRequestRejected(
@@ -486,6 +478,9 @@ public class ReturnServiceImpl implements ReturnService {
             returnRequest.setStatus(ReturnRequestStatus.QC_FAILED);
             ReturnRequest saved = returnRequestRepository.save(returnRequest);
 
+            // Recalculate order item return statuses so items don't stay stuck at RETURNING
+            recalculateOrderItemReturnStatuses(saved.getOrder());
+
             // Notify customer of failed QC
             emailService.sendReturnQCResult(
                     saved.getUser().getEmail(),
@@ -502,81 +497,178 @@ public class ReturnServiceImpl implements ReturnService {
         // QC Passed
         returnRequest.setStatus(ReturnRequestStatus.COMPLETED);
         returnRequest.setCompletedAt(LocalDateTime.now());
+        ReturnRequest saved = returnRequestRepository.save(returnRequest);
+        Order order = saved.getOrder();
 
         if (action == ReturnRequestType.RETURN_REFUND) {
-            // Restore inventory stock
-            for (ReturnRequestItem rri : returnRequest.getItems()) {
+            // Restore inventory stock for refunded items
+            for (ReturnRequestItem rri : saved.getItems()) {
                 inventoryRepository.incrementStock(rri.getProduct().getId(), rri.getQuantity());
-                OrderItem oi = rri.getOrderItem();
-                oi.setReturnStatus("RETURNED");
-                orderItemRepository.save(oi);
             }
 
-            // Update order payment status if fully refunded
-            Order order = returnRequest.getOrder();
-            if (order.getPaymentStatus() == PaymentStatus.PAID) {
-                order.setPaymentStatus(PaymentStatus.REFUNDED);
-                orderRepository.save(order);
-            }
+            // Recalculate returnStatus for each item in the order
+            recalculateOrderItemReturnStatuses(order);
+
+            // Sync order refund payment status (PARTIALLY_REFUNDED vs REFUNDED)
+            syncOrderRefundPaymentStatus(order, saved);
 
             emailService.sendReturnQCResult(
-                    returnRequest.getUser().getEmail(),
-                    returnRequest.getUser().getFullName(),
-                    returnRequest.getRequestCode(),
+                    saved.getUser().getEmail(),
+                    saved.getUser().getFullName(),
+                    saved.getRequestCode(),
                     true,
-                    "HOÀN TIỀN (" + returnRequest.getRefundAmount() + " VNĐ)",
+                    "HOÀN TIỀN (" + saved.getRefundAmount() + " VNĐ)",
                     adminRequest.getQcNotes()
             );
         } else if (action == ReturnRequestType.RETURN_EXCHANGE) {
-            for (ReturnRequestItem rri : returnRequest.getItems()) {
-                OrderItem oi = rri.getOrderItem();
-                oi.setReturnStatus("EXCHANGED");
-                orderItemRepository.save(oi);
-            }
+            recalculateOrderItemReturnStatuses(order);
 
             emailService.sendReturnQCResult(
-                    returnRequest.getUser().getEmail(),
-                    returnRequest.getUser().getFullName(),
-                    returnRequest.getRequestCode(),
+                    saved.getUser().getEmail(),
+                    saved.getUser().getFullName(),
+                    saved.getRequestCode(),
                     true,
                     "ĐỔI SẢN PHẨM MỚI",
                     adminRequest.getQcNotes()
             );
         } else { // WARRANTY
-            for (ReturnRequestItem rri : returnRequest.getItems()) {
-                OrderItem oi = rri.getOrderItem();
-                oi.setReturnStatus("WARRANTIED");
-                orderItemRepository.save(oi);
-            }
+            recalculateOrderItemReturnStatuses(order);
 
             emailService.sendReturnQCResult(
-                    returnRequest.getUser().getEmail(),
-                    returnRequest.getUser().getFullName(),
-                    returnRequest.getRequestCode(),
+                    saved.getUser().getEmail(),
+                    saved.getUser().getFullName(),
+                    saved.getRequestCode(),
                     true,
                     "TIẾP NHẬN BẢO HÀNH CHÍNH HÃNG",
                     adminRequest.getQcNotes()
             );
         }
 
-        ReturnRequest saved = returnRequestRepository.save(returnRequest);
         return mapToReturnRequestResponse(saved);
+    }
+
+    /**
+     * Đồng bộ trạng thái hoàn tiền của đơn hàng: PARTIALLY_REFUNDED vs REFUNDED
+     */
+    private void syncOrderRefundPaymentStatus(Order order, ReturnRequest currentCompletedRequest) {
+        if (order.getPaymentStatus() != PaymentStatus.PAID && order.getPaymentStatus() != PaymentStatus.PARTIALLY_REFUNDED) {
+            return;
+        }
+
+        List<ReturnRequest> orderReturns = returnRequestRepository.findByOrderId(order.getId());
+
+        // Tổng số tiền đã hoàn của các yêu cầu RETURN_REFUND hoàn thành
+        BigDecimal totalRefundedAmount = orderReturns.stream()
+                .filter(rr -> (rr.getStatus() == ReturnRequestStatus.COMPLETED || rr.getId().equals(currentCompletedRequest.getId()))
+                        && rr.getRequestType() == ReturnRequestType.RETURN_REFUND)
+                .map(ReturnRequest::getRefundAmount)
+                .filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        int totalOrderedQuantity = order.getItems().stream()
+                .mapToInt(OrderItem::getQuantity)
+                .sum();
+
+        int totalReturnedQuantity = 0;
+        for (OrderItem oi : order.getItems()) {
+            List<ReturnRequestItem> returnItems = returnRequestItemRepository.findByOrderItemId(oi.getId());
+            int oiReturnedQty = returnItems.stream()
+                    .filter(ri -> (ri.getReturnRequest().getStatus() == ReturnRequestStatus.COMPLETED || ri.getReturnRequest().getId().equals(currentCompletedRequest.getId()))
+                            && ri.getReturnRequest().getRequestType() == ReturnRequestType.RETURN_REFUND)
+                    .mapToInt(ReturnRequestItem::getQuantity)
+                    .sum();
+            totalReturnedQuantity += oiReturnedQty;
+        }
+
+        BigDecimal orderTotal = order.getTotalAmount() != null ? order.getTotalAmount() : BigDecimal.ZERO;
+        boolean isFullRefund = (orderTotal.compareTo(BigDecimal.ZERO) > 0 && totalRefundedAmount.compareTo(orderTotal) >= 0)
+                || (totalOrderedQuantity > 0 && totalReturnedQuantity >= totalOrderedQuantity);
+
+        if (isFullRefund) {
+            order.setPaymentStatus(PaymentStatus.REFUNDED);
+        } else if (totalRefundedAmount.compareTo(BigDecimal.ZERO) > 0 || totalReturnedQuantity > 0) {
+            order.setPaymentStatus(PaymentStatus.PARTIALLY_REFUNDED);
+        }
+        orderRepository.save(order);
+    }
+
+    /**
+     * Tính toán lại trạng thái đổi trả của từng OrderItem dựa trên lịch sử yêu cầu đổi trả thực tế
+     */
+    private void recalculateOrderItemReturnStatuses(Order order) {
+        if (order == null || order.getItems() == null) {
+            return;
+        }
+
+        for (OrderItem oi : order.getItems()) {
+            List<ReturnRequestItem> returnItems = returnRequestItemRepository.findByOrderItemId(oi.getId());
+
+            int oiReturnedQty = returnItems.stream()
+                    .filter(ri -> ri.getReturnRequest().getStatus() == ReturnRequestStatus.COMPLETED
+                            && ri.getReturnRequest().getRequestType() == ReturnRequestType.RETURN_REFUND)
+                    .mapToInt(ReturnRequestItem::getQuantity)
+                    .sum();
+
+            int oiExchangedQty = returnItems.stream()
+                    .filter(ri -> ri.getReturnRequest().getStatus() == ReturnRequestStatus.COMPLETED
+                            && ri.getReturnRequest().getRequestType() == ReturnRequestType.RETURN_EXCHANGE)
+                    .mapToInt(ReturnRequestItem::getQuantity)
+                    .sum();
+
+            int oiWarrantiedQty = returnItems.stream()
+                    .filter(ri -> ri.getReturnRequest().getStatus() == ReturnRequestStatus.COMPLETED
+                            && ri.getReturnRequest().getRequestType() == ReturnRequestType.WARRANTY)
+                    .mapToInt(ReturnRequestItem::getQuantity)
+                    .sum();
+
+            boolean hasInProgressReturn = returnItems.stream()
+                    .anyMatch(ri -> ri.getReturnRequest().getStatus() != ReturnRequestStatus.COMPLETED
+                            && ri.getReturnRequest().getStatus() != ReturnRequestStatus.REJECTED
+                            && ri.getReturnRequest().getStatus() != ReturnRequestStatus.CANCELLED
+                            && ri.getReturnRequest().getStatus() != ReturnRequestStatus.QC_FAILED);
+
+            if (oiReturnedQty >= oi.getQuantity()) {
+                oi.setReturnStatus("RETURNED");
+            } else if (oiReturnedQty > 0) {
+                oi.setReturnStatus("PARTIALLY_RETURNED");
+            } else if (oiExchangedQty >= oi.getQuantity()) {
+                oi.setReturnStatus("EXCHANGED");
+            } else if (oiExchangedQty > 0) {
+                oi.setReturnStatus("PARTIALLY_EXCHANGED");
+            } else if (oiWarrantiedQty >= oi.getQuantity()) {
+                oi.setReturnStatus("WARRANTIED");
+            } else if (oiWarrantiedQty > 0) {
+                oi.setReturnStatus("PARTIALLY_WARRANTIED");
+            } else if (hasInProgressReturn) {
+                oi.setReturnStatus("RETURNING");
+            } else {
+                oi.setReturnStatus("NONE");
+            }
+            orderItemRepository.save(oi);
+        }
     }
 
     private ReturnRequestResponse mapToReturnRequestResponse(ReturnRequest request) {
         List<ReturnRequestItemResponse> itemResponses = new ArrayList<>();
         if (request.getItems() != null) {
             itemResponses = request.getItems().stream()
-                    .map(item -> ReturnRequestItemResponse.builder()
-                            .id(item.getId())
-                            .orderItemId(item.getOrderItem().getId())
-                            .productId(item.getProduct().getId())
-                            .productName(item.getProductName())
-                            .productImageUrl(getPrimaryImageUrl(item.getProduct()))
-                            .quantity(item.getQuantity())
-                            .unitPrice(item.getUnitPrice())
-                            .lineTotal(item.getUnitPrice().multiply(BigDecimal.valueOf(item.getQuantity())))
-                            .build())
+                    .map(item -> {
+                        BigDecimal lineTotal = item.getUnitPrice().multiply(BigDecimal.valueOf(item.getQuantity()));
+                        BigDecimal itemRefund = request.getRequestType() == ReturnRequestType.RETURN_REFUND
+                                ? lineTotal
+                                : BigDecimal.ZERO;
+                        return ReturnRequestItemResponse.builder()
+                                .id(item.getId())
+                                .orderItemId(item.getOrderItem().getId())
+                                .productId(item.getProduct().getId())
+                                .productName(item.getProductName())
+                                .productImageUrl(getPrimaryImageUrl(item.getProduct()))
+                                .quantity(item.getQuantity())
+                                .unitPrice(item.getUnitPrice())
+                                .lineTotal(lineTotal)
+                                .refundAmount(itemRefund)
+                                .build();
+                    })
                     .toList();
         }
 

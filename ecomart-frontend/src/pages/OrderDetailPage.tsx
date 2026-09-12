@@ -111,8 +111,23 @@ const getPaymentStatusConfig = (status: string): { label: string; color: string 
     PAID: { label: 'Đã thanh toán', color: 'bg-emerald-100 text-emerald-700' },
     FAILED: { label: 'Thanh toán thất bại', color: 'bg-rose-100 text-rose-700' },
     REFUNDED: { label: 'Đã hoàn tiền', color: 'bg-blue-100 text-blue-700' },
+    PARTIALLY_REFUNDED: { label: 'Hoàn tiền một phần', color: 'bg-indigo-100 text-indigo-700' },
   };
   return configs[status] ?? { label: status, color: 'bg-slate-100 text-slate-700' };
+};
+
+const getItemReturnStatusConfig = (status?: string): { label: string; color: string } | null => {
+  if (!status || status === 'NONE') return null;
+  const map: Record<string, { label: string; color: string }> = {
+    RETURNED: { label: 'Đã hoàn trả', color: 'bg-rose-100 text-rose-700 border-rose-200' },
+    PARTIALLY_RETURNED: { label: 'Đã trả một phần', color: 'bg-purple-100 text-purple-700 border-purple-200' },
+    RETURNING: { label: 'Đang chờ trả hàng', color: 'bg-amber-100 text-amber-700 border-amber-200' },
+    EXCHANGED: { label: 'Đã đổi hàng', color: 'bg-teal-100 text-teal-700 border-teal-200' },
+    PARTIALLY_EXCHANGED: { label: 'Đã đổi một phần', color: 'bg-teal-100 text-teal-700 border-teal-200' },
+    WARRANTIED: { label: 'Đã bảo hành', color: 'bg-blue-100 text-blue-700 border-blue-200' },
+    PARTIALLY_WARRANTIED: { label: 'Đã bảo hành một phần', color: 'bg-blue-100 text-blue-700 border-blue-200' },
+  };
+  return map[status] ?? { label: status, color: 'bg-slate-100 text-slate-700 border-slate-200' };
 };
 
 // 5-Stage Order & Delivery Timeline Steps
@@ -193,7 +208,7 @@ export const OrderDetailPage: React.FC = () => {
     try {
       const res = await orderApi.cancelOrder(order.id);
       setOrder(res.data);
-      showToast('Đã hủy đơn hàng thành công. Tồn kho đã được hoàn trả.', 'success');
+      showToast('Đã hủy đơn hàng thành công.', 'success');
       setCancelConfirm(false);
     } catch (error: unknown) {
       const customError = error as CustomAxiosError;
@@ -357,35 +372,36 @@ export const OrderDetailPage: React.FC = () => {
             </button>
           )}
 
-          {/* Re-order button */}
+          {/* Re-order / Return buttons */}
           {order.status === 'COMPLETED' && (
-            <>
-              <button
-                type="button"
-                onClick={() => setIsReturnModalOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-2 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold rounded-xl border border-amber-200 transition-colors"
-              >
-                <RotateCcw className="w-3.5 h-3.5 text-amber-600" />
-                Đổi trả / Bảo hành
-              </button>
-              <button
-                type="button"
-                onClick={handleReorder}
-                disabled={isReordering}
-                className="inline-flex items-center gap-1.5 px-3 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold rounded-xl border border-emerald-200 transition-colors disabled:opacity-50"
-              >
-                {isReordering ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                ) : (
-                  <RotateCcw className="w-3.5 h-3.5" />
-                )}
-                Mua lại
-              </button>
-            </>
+            <button
+              type="button"
+              onClick={() => setIsReturnModalOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-2 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold rounded-xl border border-amber-200 transition-colors"
+            >
+              <RotateCcw className="w-3.5 h-3.5 text-amber-600" />
+              Đổi trả / Bảo hành
+            </button>
+          )}
+
+          {(order.status === 'CONFIRMED' || order.status === 'COMPLETED' || order.status === 'CANCELLED') && (
+            <button
+              type="button"
+              onClick={handleReorder}
+              disabled={isReordering}
+              className="inline-flex items-center gap-1.5 px-3 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold rounded-xl border border-emerald-200 transition-colors disabled:opacity-50"
+            >
+              {isReordering ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <RotateCcw className="w-3.5 h-3.5" />
+              )}
+              Mua lại
+            </button>
           )}
 
           {/* Cancel button */}
-          {order.status === 'PENDING' && !cancelConfirm && (
+          {(order.status === 'PENDING' || (order.status === 'CONFIRMED' && (!order.shippingOrder || order.shippingOrder.status === 'READY_TO_PICK'))) && !cancelConfirm && (
             <button
               type="button"
               onClick={() => setCancelConfirm(true)}
@@ -394,6 +410,14 @@ export const OrderDetailPage: React.FC = () => {
               <XCircle className="w-3.5 h-3.5" />
               Hủy đơn
             </button>
+          )}
+
+          {/* Notice when shipping started */}
+          {order.status === 'CONFIRMED' && order.shippingOrder && order.shippingOrder.status !== 'READY_TO_PICK' && (
+            <span className="inline-flex items-center gap-1.5 px-3 py-2 bg-slate-50 text-slate-500 text-xs italic font-medium rounded-xl border border-slate-200">
+              <Truck className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
+              Đơn hàng đã được bàn giao cho đơn vị vận chuyển, không thể hủy.
+            </span>
           )}
         </div>
       </div>
@@ -588,9 +612,19 @@ export const OrderDetailPage: React.FC = () => {
                     >
                       {item.productName}
                     </Link>
-                    <p className="text-[11px] text-slate-400 mt-0.5">
-                      {formatCurrency(item.unitPrice)} × {item.quantity}
-                    </p>
+                    <div className="flex items-center gap-2 mt-0.5">
+                      <p className="text-[11px] text-slate-400">
+                        {formatCurrency(item.unitPrice)} × {item.quantity}
+                      </p>
+                      {(() => {
+                        const rCfg = getItemReturnStatusConfig(item.returnStatus);
+                        return rCfg ? (
+                          <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold border ${rCfg.color}`}>
+                            {rCfg.label}
+                          </span>
+                        ) : null;
+                      })()}
+                    </div>
                   </div>
 
                   <div className="flex items-center gap-3 flex-shrink-0">

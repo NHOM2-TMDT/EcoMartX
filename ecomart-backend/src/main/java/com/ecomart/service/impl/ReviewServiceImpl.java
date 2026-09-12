@@ -46,6 +46,10 @@ public class ReviewServiceImpl implements ReviewService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Người dùng không tồn tại với ID: " + userId));
 
+        if (!user.isActive()) {
+            throw new ForbiddenException("Tài khoản của bạn đã bị khóa. Không thể gửi đánh giá.");
+        }
+
         OrderItem orderItem = orderItemRepository.findById(request.getOrderItemId())
                 .orElseThrow(() -> new ResourceNotFoundException("Món hàng không tồn tại với ID: " + request.getOrderItemId()));
 
@@ -83,6 +87,10 @@ public class ReviewServiceImpl implements ReviewService {
 
         if (!review.getUser().getId().equals(userId)) {
             throw new ForbiddenException("Bạn không có quyền chỉnh sửa đánh giá này");
+        }
+
+        if (!review.getUser().isActive()) {
+            throw new ForbiddenException("Tài khoản của bạn đã bị khóa. Không thể chỉnh sửa đánh giá.");
         }
 
         review.setRating(request.getRating());

@@ -40,6 +40,7 @@ const PAYMENT_STATUS_OPTS: { value: PaymentStatus; label: string }[] = [
   { value: 'PAID', label: 'Đã thanh toán' },
   { value: 'FAILED', label: 'Thanh toán thất bại' },
   { value: 'REFUNDED', label: 'Đã hoàn tiền' },
+  { value: 'PARTIALLY_REFUNDED', label: 'Hoàn tiền một phần' },
 ];
 
 const getPaymentStatusConfig = (status: string): { label: string; color: string } => {
@@ -48,8 +49,23 @@ const getPaymentStatusConfig = (status: string): { label: string; color: string 
     PAID: { label: 'Đã thanh toán', color: 'bg-emerald-100 text-emerald-700' },
     FAILED: { label: 'Thanh toán thất bại', color: 'bg-rose-100 text-rose-700' },
     REFUNDED: { label: 'Đã hoàn tiền', color: 'bg-blue-100 text-blue-700' },
+    PARTIALLY_REFUNDED: { label: 'Hoàn tiền một phần', color: 'bg-indigo-100 text-indigo-700' },
   };
   return map[status] ?? { label: status, color: 'bg-slate-100 text-slate-700' };
+};
+
+const getItemReturnStatusConfig = (status?: string): { label: string; color: string } | null => {
+  if (!status || status === 'NONE') return null;
+  const map: Record<string, { label: string; color: string }> = {
+    RETURNED: { label: 'Đã hoàn trả', color: 'bg-rose-100 text-rose-700 border-rose-200' },
+    PARTIALLY_RETURNED: { label: 'Đã trả một phần', color: 'bg-purple-100 text-purple-700 border-purple-200' },
+    RETURNING: { label: 'Đang chờ trả hàng', color: 'bg-amber-100 text-amber-700 border-amber-200' },
+    EXCHANGED: { label: 'Đã đổi hàng', color: 'bg-teal-100 text-teal-700 border-teal-200' },
+    PARTIALLY_EXCHANGED: { label: 'Đã đổi một phần', color: 'bg-teal-100 text-teal-700 border-teal-200' },
+    WARRANTIED: { label: 'Đã bảo hành', color: 'bg-blue-100 text-blue-700 border-blue-200' },
+    PARTIALLY_WARRANTIED: { label: 'Đã bảo hành một phần', color: 'bg-blue-100 text-blue-700 border-blue-200' },
+  };
+  return map[status] ?? { label: status, color: 'bg-slate-100 text-slate-700 border-slate-200' };
 };
 
 const getShippingStatusConfig = (status?: string): { label: string; color: string } => {
@@ -583,9 +599,19 @@ export const ManagerOrderDetailPage: React.FC = () => {
                   )}
                   <div className="flex-1 min-w-0">
                     <p className="text-xs font-bold text-slate-900 line-clamp-1">{item.productName}</p>
-                    <p className="text-[11px] text-slate-400 mt-0.5">
-                      {formatCurrency(item.unitPrice)} × {item.quantity}
-                    </p>
+                    <div className="flex items-center gap-2 mt-0.5">
+                      <p className="text-[11px] text-slate-400">
+                        {formatCurrency(item.unitPrice)} × {item.quantity}
+                      </p>
+                      {(() => {
+                        const rCfg = getItemReturnStatusConfig(item.returnStatus);
+                        return rCfg ? (
+                          <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold border ${rCfg.color}`}>
+                            {rCfg.label}
+                          </span>
+                        ) : null;
+                      })()}
+                    </div>
                   </div>
                   <span className="text-xs font-extrabold text-slate-900 flex-shrink-0">
                     {formatCurrency(item.lineTotal)}

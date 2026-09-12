@@ -7,6 +7,7 @@ import com.ecomart.dto.response.ShippingOrderResponse;
 import com.ecomart.entity.*;
 import com.ecomart.entity.enums.*;
 import com.ecomart.exception.ResourceNotFoundException;
+import com.ecomart.repository.InventoryRepository;
 import com.ecomart.repository.OrderRepository;
 import com.ecomart.repository.ReturnRequestRepository;
 import com.ecomart.repository.ShippingLogRepository;
@@ -40,6 +41,7 @@ public class ShippingServiceImpl implements ShippingService {
     private final ShippingLogRepository shippingLogRepository;
     private final ReturnRequestRepository returnRequestRepository;
     private final OrderRepository orderRepository;
+    private final InventoryRepository inventoryRepository;
     private final PolicyService policyService;
 
     private static final String STORE_NAME = "Kho Tổng EcoMart";
@@ -201,6 +203,8 @@ public class ShippingServiceImpl implements ShippingService {
                 case DELIVERING -> "Trung tâm luân chuyển hàng hóa";
                 case ARRIVED_AT_LOCAL_HUB -> "Bưu cục phát địa phương gần người nhận";
                 case DELIVERED -> "Địa chỉ người nhận";
+                case DELIVERY_FAILED -> "Địa chỉ người nhận";
+                case RETURNED_TO_SENDER -> STORE_NAME;
                 default -> "Trung tâm điều phối EcoMart";
             };
         }
@@ -211,6 +215,9 @@ public class ShippingServiceImpl implements ShippingService {
                 case DELIVERING -> "Kiện hàng đang được luân chuyển";
                 case ARRIVED_AT_LOCAL_HUB -> "Thông báo: Kiện hàng đã đến bưu cục phát tại địa phương gần bạn. Dự kiến sẽ được giao trong vòng 24 giờ tới.";
                 case DELIVERED -> "Giao hàng thành công. Người nhận đã ký nhận kiện hàng.";
+                case DELIVERY_FAILED -> "Giao hàng không thành công. Người nhận không liên lạc được hoặc từ chối nhận hàng.";
+                case RETURNED_TO_SENDER -> "Kiện hàng đã được hoàn trả về kho EcoMart thành công.";
+                case CANCELLED -> "Vận đơn đã bị hủy.";
                 default -> "Cập nhật trạng thái vận đơn thành " + request.getStatus();
             };
         }
@@ -224,9 +231,13 @@ public class ShippingServiceImpl implements ShippingService {
         shippingLogRepository.save(logEntry);
         saved.getLogs().add(logEntry);
 
-        // Sync with Order if FORWARD shipping and status is DELIVERED
-        if (saved.getShippingType() == ShippingType.FORWARD && request.getStatus() == ShippingStatus.DELIVERED) {
-            syncForwardDelivered(saved);
+        // Sync with Order if FORWARD shipping
+        if (saved.getShippingType() == ShippingType.FORWARD) {
+            if (request.getStatus() == ShippingStatus.DELIVERED) {
+                syncForwardDelivered(saved);
+            } else if (request.getStatus() == ShippingStatus.DELIVERY_FAILED || request.getStatus() == ShippingStatus.RETURNED_TO_SENDER) {
+                syncForwardFailedOrReturned(saved, request.getStatus(), note);
+            }
         }
 
         // Sync with ReturnRequest if REVERSE shipping
@@ -251,6 +262,10 @@ public class ShippingServiceImpl implements ShippingService {
     private void syncForwardDelivered(ShippingOrder shippingOrder) {
         Order order = shippingOrder.getOrder();
         if (order == null) return;
+        if (order.getStatus() == OrderStatus.CANCELLED) {
+            log.warn("Đơn hàng {} đã ở trạng thái CANCELLED. Tuyệt đối không chuyển sang COMPLETED.", order.getOrderCode());
+            return;
+        }
         if (order.getStatus() == OrderStatus.CONFIRMED) {
             order.setStatus(OrderStatus.COMPLETED);
             order.setCompletedAt(LocalDateTime.now());
@@ -283,11 +298,74 @@ public class ShippingServiceImpl implements ShippingService {
         }
     }
 
+    private void syncForwardFailedOrReturned(ShippingOrder shippingOrder, ShippingStatus status, String note) {
+        Order order = shippingOrder.getOrder();
+        if (order == null) return;
+
+        // Nếu đơn hàng đang ở CONFIRMED hoặc PENDING, khi giao thất bại hoặc hoàn về kho thì tự động hủy đơn, hoàn kho và hoàn tiền
+        if (order.getStatus() == OrderStatus.CONFIRMED || order.getStatus() == OrderStatus.PENDING) {
+            order.setStatus(OrderStatus.CANCELLED);
+            order.setCancelledAt(LocalDateTime.now());
+            String reason = (note != null && !note.isBlank())
+                    ? note
+                    : (status == ShippingStatus.DELIVERY_FAILED
+                        ? "Giao hàng không thành công (Khách hàng từ chối nhận hoặc không liên lạc được)"
+                        : "Giao hàng không thành công - Hàng đã hoàn về kho EcoMart");
+            order.setCancellationReason(reason);
+
+            // Hoàn lại số lượng tồn kho cho các sản phẩm trong đơn hàng
+            if (order.getItems() != null) {
+                for (OrderItem item : order.getItems()) {
+                    if (item.getProduct() != null && item.getProduct().getId() != null) {
+                        inventoryRepository.incrementStock(item.getProduct().getId(), item.getQuantity());
+                        log.info("Đã hoàn kho +{} sản phẩm [ID: {}] do đơn hàng {} giao thất bại / hoàn kho.",
+                                item.getQuantity(), item.getProduct().getId(), order.getOrderCode());
+                    }
+                }
+            }
+
+            // Hoàn tiền tự động nếu khách đã thanh toán trước (VNPAY / SEPAY)
+            if (order.getPaymentStatus() == PaymentStatus.PAID) {
+                order.setPaymentStatus(PaymentStatus.REFUNDED);
+                log.info("Đã chuyển trạng thái thanh toán đơn hàng {} sang REFUNDED do giao thất bại / hoàn kho.", order.getOrderCode());
+            }
+
+            orderRepository.save(order);
+            log.info("Đã tự động hủy đơn hàng {}, hoàn kho và cập nhật hoàn tiền khi vận đơn {} chuyển sang {}.",
+                    order.getOrderCode(), shippingOrder.getTrackingNumber(), status);
+        } else if (order.getStatus() == OrderStatus.CANCELLED && status == ShippingStatus.RETURNED_TO_SENDER) {
+            log.info("Kiện hàng của đơn hàng đã hủy {} đã hoàn về kho EcoMart (RETURNED_TO_SENDER).", order.getOrderCode());
+        }
+    }
+
     @Override
     @Transactional
     public ShippingOrderResponse advanceSimulationStep(String trackingNumber) {
         ShippingOrder shippingOrder = shippingOrderRepository.findByTrackingNumber(trackingNumber)
                 .orElseThrow(() -> new ResourceNotFoundException("Vận đơn không tồn tại với mã: " + trackingNumber));
+
+        if (shippingOrder.getStatus() == ShippingStatus.CANCELLED) {
+            return mapToShippingOrderResponse(shippingOrder);
+        }
+
+        if (shippingOrder.getOrder() != null && shippingOrder.getOrder().getStatus() == OrderStatus.CANCELLED
+                && shippingOrder.getStatus() != ShippingStatus.DELIVERY_FAILED
+                && shippingOrder.getStatus() != ShippingStatus.RETURNED_TO_SENDER) {
+            log.info("Vận đơn {} thuộc đơn hàng {} đã bị hủy. Đang tự động chuyển vận đơn sang CANCELLED.",
+                    shippingOrder.getTrackingNumber(), shippingOrder.getOrder().getOrderCode());
+            shippingOrder.setStatus(ShippingStatus.CANCELLED);
+            ShippingLog logEntry = ShippingLog.builder()
+                    .shippingOrder(shippingOrder)
+                    .status(ShippingStatus.CANCELLED)
+                    .location("Hệ thống EcoMart Express")
+                    .note("Đơn hàng đã bị hủy. Dừng mô phỏng giao hàng.")
+                    .build();
+            shippingLogRepository.save(logEntry);
+            if (shippingOrder.getLogs() != null) {
+                shippingOrder.getLogs().add(logEntry);
+            }
+            return mapToShippingOrderResponse(shippingOrderRepository.save(shippingOrder));
+        }
 
         ShippingStatus currentStatus = shippingOrder.getStatus();
         ShippingStatus nextStatus;
@@ -328,6 +406,11 @@ public class ShippingServiceImpl implements ShippingService {
                 note = shippingOrder.getShippingType() == ShippingType.FORWARD
                         ? "Giao hàng thành công. Người nhận " + shippingOrder.getReceiverName() + " đã ký nhận kiện hàng."
                         : "Kiện hàng thu hồi đã về tới kho EcoMart an toàn. Bàn giao bộ phận Kỹ thuật kiểm định QC.";
+            }
+            case DELIVERY_FAILED -> {
+                nextStatus = ShippingStatus.RETURNED_TO_SENDER;
+                location = STORE_NAME;
+                note = "Kiện hàng giao không thành công đã được bưu tá hoàn trả về kho tổng EcoMart.";
             }
             default -> {
                 return mapToShippingOrderResponse(shippingOrder);
@@ -438,5 +521,33 @@ public class ShippingServiceImpl implements ShippingService {
                 .updatedAt(order.getUpdatedAt())
                 .logs(logResponses)
                 .build();
+    }
+
+    @Override
+    @Transactional
+    public void cancelForwardShipping(Long orderId, String reason) {
+        if (orderId == null) return;
+        List<ShippingOrder> shippingOrders = shippingOrderRepository.findByOrderId(orderId);
+        for (ShippingOrder so : shippingOrders) {
+            if (so.getShippingType() == ShippingType.FORWARD &&
+                    so.getStatus() != ShippingStatus.DELIVERED &&
+                    so.getStatus() != ShippingStatus.CANCELLED) {
+
+                so.setStatus(ShippingStatus.CANCELLED);
+                ShippingOrder saved = shippingOrderRepository.save(so);
+
+                ShippingLog logEntry = ShippingLog.builder()
+                        .shippingOrder(saved)
+                        .status(ShippingStatus.CANCELLED)
+                        .location("Hệ thống EcoMart Express")
+                        .note("Vận đơn đã được tự động hủy do đơn hàng bị hủy. " + (reason != null ? reason : ""))
+                        .build();
+                shippingLogRepository.save(logEntry);
+                if (saved.getLogs() != null) {
+                    saved.getLogs().add(logEntry);
+                }
+                log.info("Đã hủy vận đơn {} của đơn hàng ID: {}. Lý do: {}", so.getTrackingNumber(), orderId, reason);
+            }
+        }
     }
 }

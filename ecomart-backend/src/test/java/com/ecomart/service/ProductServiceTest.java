@@ -112,7 +112,79 @@ class ProductServiceTest {
     }
 
     @Test
-    @DisplayName("Tạo sản phẩm thất bại khi giá gốc nhỏ hơn hoặc bằng giá bán")
+    @DisplayName("Tạo sản phẩm thành công khi không nhập giá gốc (originalPrice = null)")
+    void createProduct_WithNullOriginalPrice_Success() {
+        Product productWithoutOriginalPrice = Product.builder()
+                .id(2L)
+                .name("Túi vải canvas")
+                .category(category)
+                .brand(brand)
+                .sellingPrice(BigDecimal.valueOf(100000))
+                .originalPrice(null)
+                .ecoScore(5)
+                .isVisible(true)
+                .build();
+        productWithoutOriginalPrice.setInventory(Inventory.builder().id(2L).product(productWithoutOriginalPrice).quantity(5).build());
+
+        ProductRequest request = ProductRequest.builder()
+                .name("Túi vải canvas")
+                .categoryId(1L)
+                .brandId(1L)
+                .sellingPrice(BigDecimal.valueOf(100000))
+                .originalPrice(null)
+                .quantityInStock(5)
+                .build();
+
+        when(categoryRepository.findById(1L)).thenReturn(Optional.of(category));
+        when(brandRepository.findById(1L)).thenReturn(Optional.of(brand));
+        when(productRepository.save(any(Product.class))).thenReturn(productWithoutOriginalPrice);
+        when(inventoryRepository.save(any(Inventory.class))).thenReturn(Inventory.builder().quantity(5).build());
+
+        ProductResponse response = productService.createProduct(request);
+
+        assertThat(response).isNotNull();
+        assertThat(response.getOriginalPrice()).isNull();
+        verify(productRepository, times(1)).save(any(Product.class));
+    }
+
+    @Test
+    @DisplayName("Tạo sản phẩm thành công khi giá gốc bằng giá bán")
+    void createProduct_WithEqualPrices_Success() {
+        Product productEqualPrice = Product.builder()
+                .id(3L)
+                .name("Bàn chải tre")
+                .category(category)
+                .brand(brand)
+                .sellingPrice(BigDecimal.valueOf(50000))
+                .originalPrice(BigDecimal.valueOf(50000))
+                .ecoScore(5)
+                .isVisible(true)
+                .build();
+        productEqualPrice.setInventory(Inventory.builder().id(3L).product(productEqualPrice).quantity(20).build());
+
+        ProductRequest request = ProductRequest.builder()
+                .name("Bàn chải tre")
+                .categoryId(1L)
+                .brandId(1L)
+                .sellingPrice(BigDecimal.valueOf(50000))
+                .originalPrice(BigDecimal.valueOf(50000))
+                .quantityInStock(20)
+                .build();
+
+        when(categoryRepository.findById(1L)).thenReturn(Optional.of(category));
+        when(brandRepository.findById(1L)).thenReturn(Optional.of(brand));
+        when(productRepository.save(any(Product.class))).thenReturn(productEqualPrice);
+        when(inventoryRepository.save(any(Inventory.class))).thenReturn(Inventory.builder().quantity(20).build());
+
+        ProductResponse response = productService.createProduct(request);
+
+        assertThat(response).isNotNull();
+        assertThat(response.getOriginalPrice()).isEqualByComparingTo(BigDecimal.valueOf(50000));
+        verify(productRepository, times(1)).save(any(Product.class));
+    }
+
+    @Test
+    @DisplayName("Tạo sản phẩm thất bại khi giá gốc nhỏ hơn giá bán")
     void createProduct_InvalidPrices_ThrowsBadRequestException() {
         ProductRequest request = ProductRequest.builder()
                 .name("Bình nước inox")
@@ -122,7 +194,7 @@ class ProductServiceTest {
 
         assertThatThrownBy(() -> productService.createProduct(request))
                 .isInstanceOf(BadRequestException.class)
-                .hasMessageContaining("lớn hơn giá bán");
+                .hasMessageContaining("lớn hơn hoặc bằng giá bán");
     }
 
     @Test

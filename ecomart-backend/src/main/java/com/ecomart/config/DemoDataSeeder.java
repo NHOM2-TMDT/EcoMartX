@@ -14,8 +14,8 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.*;
 
-@Component
-@Order(10)
+// @Component - Obsoleted: Logic has been consolidated into DataSeeder.java
+// @Order(10)
 @RequiredArgsConstructor
 @Slf4j
 public class DemoDataSeeder implements CommandLineRunner {

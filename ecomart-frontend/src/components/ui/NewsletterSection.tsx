@@ -1,103 +1,59 @@
 import React, { useState } from 'react';
-import { Mail, ArrowRight, Leaf } from 'lucide-react';
+import { Mail, CheckCircle2, ArrowRight, Sparkles } from 'lucide-react';
 
-export interface NewsletterSectionProps {
-  heading?: string;
-  subheading?: string;
-  placeholder?: string;
-  buttonLabel?: string;
-  onSubmit?: (email: string) => void;
-  className?: string;
-}
-
-export const NewsletterSection: React.FC<NewsletterSectionProps> = ({
-  heading = 'Nhận ưu đãi sinh thái độc quyền',
-  subheading = 'Đăng ký ngay để nhận voucher giảm 10% cho đơn hàng đầu tiên và cập nhật sản phẩm xanh mới nhất từ EcoMart!',
-  placeholder = 'Nhập địa chỉ email của bạn...',
-  buttonLabel = 'Đăng Ký Ngay',
-  onSubmit,
-  className = '',
-}) => {
+export const NewsletterSection: React.FC = () => {
   const [email, setEmail] = useState('');
-  const [submitted, setSubmitted] = useState(false);
-  const [error, setError] = useState('');
+  const [isSubscribed, setIsSubscribed] = useState(false);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setError('Vui lòng nhập email hợp lệ.');
-      return;
-    }
-    setError('');
-    onSubmit?.(email);
-    setSubmitted(true);
-    setEmail('');
+    if (!email.trim() || !email.includes('@')) return;
+    setIsSubscribed(true);
   };
 
   return (
-    <section
-      className={`relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-primary-800 via-primary-700 to-primary-900 px-8 py-14 sm:px-16 sm:py-16 text-center shadow-xl ${className}`}
-    >
-      {/* Decorative circles */}
-      <div className="pointer-events-none absolute -top-12 -left-12 w-48 h-48 rounded-full bg-primary-600/30 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-12 -right-12 w-64 h-64 rounded-full bg-autumn-400/20 blur-3xl" />
-
-      <div className="relative space-y-6 max-w-2xl mx-auto">
-        {/* Badge */}
-        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary-600/60 border border-primary-500/60 text-primary-100 text-xs font-bold uppercase tracking-wider">
-          <Leaf className="w-3.5 h-3.5" />
-          Ưu đãi thành viên
+    <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary-800 via-primary-900 to-slate-900 p-8 sm:p-12 text-white shadow-xl">
+      <div className="relative z-10 max-w-2xl mx-auto text-center space-y-4">
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold border border-emerald-400/30">
+          <Sparkles className="w-3.5 h-3.5" />
+          Nhận Bản Tin Sống Xanh
         </div>
 
-        {/* Heading */}
-        <div className="space-y-3">
-          <h2 className="text-2xl sm:text-3xl font-black text-white leading-tight">
-            {heading}
-          </h2>
-          <p className="text-sm text-primary-200 leading-relaxed max-w-lg mx-auto">
-            {subheading}
-          </p>
-        </div>
+        <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+          Đăng Ký Nhận Cẩm Nang Sinh Thái & Ưu Đãi B2B/B2C
+        </h2>
 
-        {/* Form */}
-        {submitted ? (
-          <div className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-primary-600/60 border border-primary-500 text-white font-bold text-sm">
-            <Mail className="w-4 h-4 text-autumn-300" />
-            Cảm ơn! Kiểm tra hộp thư của bạn nhé 🎉
+        <p className="text-xs sm:text-sm text-emerald-100/80 max-w-lg mx-auto leading-relaxed">
+          Cập nhật sớm nhất các sản phẩm bao bì phân hủy sinh học, bài viết kiến thức giảm rác thải nhựa và các chương trình trợ giá đặc biệt.
+        </p>
+
+        {isSubscribed ? (
+          <div className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-bold text-sm">
+            <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+            Cảm ơn bạn đã đăng ký! EcoMart sẽ gửi tin mới nhất vào hòm thư của bạn.
           </div>
         ) : (
-          <form
-            onSubmit={handleSubmit}
-            className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 max-w-md mx-auto"
-          >
-            <div className="flex-1 relative">
-              <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-primary-400 pointer-events-none" />
+          <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-2.5 max-w-md mx-auto pt-2">
+            <div className="relative flex-1">
+              <Mail className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 type="email"
+                required
+                placeholder="Nhập email của bạn..."
                 value={email}
-                onChange={(e) => {
-                  setEmail(e.target.value);
-                  setError('');
-                }}
-                placeholder={placeholder}
-                className="w-full pl-10 pr-4 py-3 rounded-2xl bg-primary-900/70 border border-primary-600/60 text-white placeholder-primary-400 text-sm focus:outline-none focus:ring-2 focus:ring-autumn-400 focus:border-transparent transition-all"
+                onChange={(e) => setEmail(e.target.value)}
+                className="w-full pl-10 pr-4 py-3 bg-white/10 border border-white/20 rounded-2xl text-xs sm:text-sm placeholder-white/50 text-white focus:outline-none focus:border-emerald-400 focus:bg-white/15 transition-all"
               />
             </div>
             <button
               type="submit"
-              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-autumn-500 hover:bg-autumn-400 text-primary-950 font-black text-sm shadow-lg shadow-autumn-500/30 hover:scale-[1.02] active:scale-95 transition-all whitespace-nowrap"
+              className="px-6 py-3 bg-emerald-500 hover:bg-emerald-600 active:scale-[0.98] text-white font-extrabold text-xs sm:text-sm rounded-2xl transition-all duration-200 flex items-center justify-center gap-2 shadow-lg shadow-emerald-900/30"
             >
-              {buttonLabel}
+              <span>Đăng Ký</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>
         )}
-        {error && <p className="text-xs text-rose-300 -mt-2">{error}</p>}
-
-        {/* Trust note */}
-        <p className="text-xs text-primary-400">
-          🔒 Chúng tôi không chia sẻ thông tin của bạn. Hủy đăng ký bất kỳ lúc nào.
-        </p>
       </div>
     </section>
   );

@@ -381,11 +381,39 @@ https://<ten-project>.vercel.app/login
 
 ## 🔐 Tài khoản mặc định (Seed Data)
 
+Ba tài khoản nền dưới đây luôn được tạo (idempotent) khi backend khởi động:
+
 | Vai trò | Email | Mật khẩu | Phạm vi trách nhiệm |
 | :--- | :--- | :--- | :--- |
 | **Admin** | `admin@ecomart.com` | `Admin123!` | Quản trị tài khoản, cấu hình thanh toán, bảo mật hệ thống & ghi nhận log hệ thống. |
 | **Manager** | `manager@ecomart.com` | `Manager123!` | Quản lý sản phẩm xanh, duyệt đơn hàng, kho bãi, nội dung & CSKH. |
 | **Customer** | `customer@ecomart.com` | `Customer123!` | Mua sắm, thanh toán, theo dõi đơn hàng & đánh giá sản phẩm. |
+
+### 🎬 Dữ liệu demo tự động (Demo Seed)
+
+Ngoài 3 tài khoản nền, khi backend khởi động hệ thống còn dựng sẵn một bộ dữ liệu demo đầy đủ để mọi
+màn hình Customer / Manager / Admin và cả 12 báo cáo đều có số liệu:
+
+- **Danh mục:** 6 chứng nhận xanh, 5 danh mục hoạt động (+1 danh mục tạm ẩn), 5 thương hiệu (+1 tạm ẩn), 12 sản phẩm kèm ảnh, chứng nhận, tồn kho — trong đó có 2 sản phẩm tồn thấp và 1 sản phẩm hết hàng.
+- **Khách hàng:** 15 tài khoản demo (mật khẩu chung `Customer123!`), gồm 1 tài khoản bị khóa, 1 tài khoản chưa xác thực email, 2 tài khoản đăng nhập mạng xã hội; mỗi khách có địa chỉ giao hàng, một số khách có sẵn giỏ hàng.
+- **Đơn hàng:** ~60 đơn trải từ 01/2026 đến hôm nay với đủ `PENDING` / `CONFIRMED` / `COMPLETED` / `CANCELLED`, đủ 3 phương thức `COD` / `VNPAY` / `SEPAY`, kèm giao dịch thanh toán (có giao dịch thất bại rồi thử lại, có đơn hoàn tiền và hoàn tiền một phần).
+- **Vận đơn:** hành trình giao hàng theo từng bước (sẵn sàng lấy hàng → đang giao → đã giao), cùng 1 kịch bản giao thất bại – hoàn về kho – hủy đơn – hoàn tiền.
+- **Đánh giá & đổi trả:** ~50 đánh giá đủ 5 mức sao (có 3 đánh giá đang bị ẩn để thử màn kiểm duyệt), 7 yêu cầu đổi trả/bảo hành trải đủ các trạng thái `PENDING` → `APPROVED` → `RETURNING` → `QC_PASSED` → `COMPLETED`/`REJECTED`/`QC_FAILED`, kèm vận đơn thu hồi và ảnh minh chứng.
+- **Khác:** 8 tin nhắn liên hệ (mới & đã xử lý), 3 trang chính sách nội dung dài, policy 3 tầng (toàn sàn → danh mục → sản phẩm) và cấu hình cửa hàng.
+
+Dữ liệu được sinh **tất định** (seed cố định) nên chạy lại luôn ra cùng bộ số liệu, thuận tiện chụp hình thuyết trình.
+
+> ⚠️ **Cảnh báo quan trọng:** mặc định `APP_SEED_DEMO_RESET=true` — mỗi lần backend khởi động, hệ thống **XÓA toàn bộ dữ liệu nghiệp vụ** (đơn hàng, đánh giá, đổi trả, vận đơn, sản phẩm, tài khoản khách hàng) rồi seed lại từ đầu.
+
+| Biến môi trường | Mặc định | Ý nghĩa |
+| :--- | :--- | :--- |
+| `APP_SEED_DEMO_ENABLED` | `true` | Bật/tắt toàn bộ phần dữ liệu demo. Đặt `false` khi deploy môi trường thật. |
+| `APP_SEED_DEMO_RESET` | `true` | `true` = xóa dữ liệu nghiệp vụ cũ rồi seed lại; `false` = chỉ seed khi database còn trống. |
+
+- Muốn giữ dữ liệu vừa thao tác khi restart backend: đặt `APP_SEED_DEMO_RESET=false`.
+- Profile có chứa `prod` sẽ **tự động bỏ qua** bước xóa dữ liệu, kể cả khi cờ đang bật.
+- Docker Compose bật sẵn cả hai cờ; `render.yaml` đặt `APP_SEED_DEMO_ENABLED=false` để không bao giờ xóa database hosted.
+- Bộ test dùng H2 in-memory và đã tắt phần demo seed (`app.seed.demo.enabled=false` trong `src/test/resources/application.yml`).
 
 ---
 

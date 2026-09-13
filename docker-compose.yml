@@ -42,6 +42,10 @@ services:
       SPRING_DATASOURCE_PASSWORD: postgrespassword
       APP_JWT_EXPIRATION_MS: 86400000
       APP_JWT_REFRESH_EXPIRATION_MS: 604800000
+      # Seed dữ liệu demo: dựng lại bộ dữ liệu đầy đủ mỗi lần khởi động backend.
+      # Đặt APP_SEED_DEMO_RESET=false nếu muốn giữ dữ liệu đang thao tác giữa các lần restart.
+      APP_SEED_DEMO_ENABLED: 'true'
+      APP_SEED_DEMO_RESET: 'true'
     depends_on:
       postgres:
         condition: service_healthy

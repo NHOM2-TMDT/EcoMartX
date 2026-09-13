@@ -21,6 +21,11 @@ app:
     secret: 9a4f2c8d7e1b5a3f6c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b
     expiration-ms: 86400000
     refresh-expiration-ms: 604800000
+  # Test chạy trên H2 in-memory: tắt phần demo seed để không chạy DELETE + SQL native
+  # (chỉ còn DataInitializer + DataSeeder giữ nguyên hành vi cũ).
+  seed:
+    demo:
+      enabled: false
   payment:
     vnpay:
       tmn-code: TEST_VNPAY

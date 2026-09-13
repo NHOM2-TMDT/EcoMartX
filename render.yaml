@@ -33,6 +33,11 @@ services:
       # ── Bảo mật: secret tự sinh ngẫu nhiên lần đầu deploy ──
       - key: APP_JWT_SECRET
         generateValue: true
+      # ── Seed demo: TẮT trên môi trường deploy ──
+      # DemoDataResetter sẽ XÓA dữ liệu nghiệp vụ mỗi lần khởi động nếu biến này bật.
+      # Chỉ bật khi cố ý muốn dựng lại dữ liệu demo trên môi trường hosted.
+      - key: APP_SEED_DEMO_ENABLED
+        value: "false"
       # ── Gmail SMTP ──
       - key: MAIL_USERNAME
         sync: false

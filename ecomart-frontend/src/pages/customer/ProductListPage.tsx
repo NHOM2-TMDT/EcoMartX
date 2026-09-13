@@ -433,8 +433,8 @@ export const ProductListPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Products — scrollable container, only cards scroll */}
-          <div className="lg:overflow-y-auto lg:max-h-[calc(100vh-12rem)] [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+          {/* Products Grid & Pagination */}
+          <div className="space-y-8">
           {isLoading ? (
             <div className={viewMode === 'grid' ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6' : 'space-y-4'}>
               {[1, 2, 3, 4, 5, 6].map((i) => (

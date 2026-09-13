@@ -12,7 +12,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
-@Component
+// @Component - Obsoleted: Logic has been consolidated into DataSeeder.java
 @RequiredArgsConstructor
 public class DataInitializer implements CommandLineRunner {
 

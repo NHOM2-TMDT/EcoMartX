@@ -31,7 +31,11 @@ public class CorsConfig {
                 "http://127.0.0.1:*",
                 "https://127.0.0.1:*",
                 "http://0.0.0.0:*",
-                "https://0.0.0.0:*"
+                "https://0.0.0.0:*",
+                "https://*.nport.link",    // Dành cho nport (https://nport.link)
+                "http://*.ngrok-free.app", // Dành cho tài khoản ngrok miễn phí (HTTP)
+                "https://*.ngrok-free.app" // Dành cho tài khoản ngrok miễn phí (HTTPS)
+
         ));
         Arrays.stream(extraAllowedOriginPatterns.split(","))
                 .map(String::trim)

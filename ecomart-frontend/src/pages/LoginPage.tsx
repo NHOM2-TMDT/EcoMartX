@@ -16,6 +16,12 @@ export const LoginPage: React.FC = () => {
   const [isSocialSubmitting, setIsSocialSubmitting] = useState<boolean>(false);
   const [showOtpModal, setShowOtpModal] = useState<boolean>(false);
   const [socialConfig, setSocialConfig] = useState<{ googleClientId?: string; facebookAppId?: string }>({});
+  const [isPopupCallback, setIsPopupCallback] = useState<boolean>(() => {
+    return !!(window.opener && window.location.hash && (window.location.hash.includes('id_token=') || window.location.hash.includes('access_token=')));
+  });
+
+  const processedTokenRef = React.useRef<string | null>(null);
+  const isSocialSubmittingRef = React.useRef<boolean>(false);
 
   const { login } = useAuth();
   const { showToast } = useToast();
@@ -36,10 +42,16 @@ export const LoginPage: React.FC = () => {
       });
   }, []);
 
-  // Xử lý gửi token lên Backend để xác thực đăng nhập
+  // Xử lý gửi token lên Backend để xác thực đăng nhập (có guard chống duplicate request)
   const handleProcessSocialLogin = async (provider: 'GOOGLE' | 'FACEBOOK', token: string): Promise<void> => {
+    if (!token || isSocialSubmittingRef.current || processedTokenRef.current === token) {
+      return;
+    }
+    processedTokenRef.current = token;
+    isSocialSubmittingRef.current = true;
+    setIsSocialSubmitting(true);
+
     try {
-      setIsSocialSubmitting(true);
       const apiRes = await authApi.socialLogin({
         provider,
         token,
@@ -58,6 +70,7 @@ export const LoginPage: React.FC = () => {
       const customError = err as CustomAxiosError;
       showToast(customError.response?.data?.message || `Đăng nhập ${provider} thất bại.`, 'error');
     } finally {
+      isSocialSubmittingRef.current = false;
       setIsSocialSubmitting(false);
     }
   };
@@ -66,30 +79,41 @@ export const LoginPage: React.FC = () => {
   React.useEffect(() => {
     const hash = window.location.hash;
     if (hash) {
+      // Xóa ngay lập tức token khỏi URL để tránh việc re-render hoặc reload kích hoạt lại
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+
       const params = new URLSearchParams(hash.substring(1));
       const googleIdToken = params.get('id_token');
       const fbAccessToken = params.get('access_token');
 
       if (googleIdToken) {
         if (window.opener) {
-          window.opener.postMessage(
-            { type: 'GOOGLE_AUTH_SUCCESS', token: googleIdToken },
-            window.location.origin
-          );
+          setIsPopupCallback(true);
+          try {
+            window.opener.postMessage(
+              { type: 'GOOGLE_AUTH_SUCCESS', token: googleIdToken },
+              window.location.origin
+            );
+          } catch (e) {
+            console.error('Error posting GOOGLE_AUTH_SUCCESS to opener:', e);
+          }
           window.close();
         } else {
-          window.history.replaceState(null, '', window.location.pathname);
           handleProcessSocialLogin('GOOGLE', googleIdToken);
         }
       } else if (fbAccessToken) {
         if (window.opener) {
-          window.opener.postMessage(
-            { type: 'FACEBOOK_AUTH_SUCCESS', token: fbAccessToken },
-            window.location.origin
-          );
+          setIsPopupCallback(true);
+          try {
+            window.opener.postMessage(
+              { type: 'FACEBOOK_AUTH_SUCCESS', token: fbAccessToken },
+              window.location.origin
+            );
+          } catch (e) {
+            console.error('Error posting FACEBOOK_AUTH_SUCCESS to opener:', e);
+          }
           window.close();
         } else {
-          window.history.replaceState(null, '', window.location.pathname);
           handleProcessSocialLogin('FACEBOOK', fbAccessToken);
         }
       }
@@ -101,10 +125,14 @@ export const LoginPage: React.FC = () => {
     const handleMessage = (event: MessageEvent) => {
       if (event.origin !== window.location.origin) return;
       if (event.data?.type === 'GOOGLE_AUTH_SUCCESS' && event.data.token) {
-        handleProcessSocialLogin('GOOGLE', event.data.token);
+        if (processedTokenRef.current !== event.data.token) {
+          handleProcessSocialLogin('GOOGLE', event.data.token);
+        }
       }
       if (event.data?.type === 'FACEBOOK_AUTH_SUCCESS' && event.data.token) {
-        handleProcessSocialLogin('FACEBOOK', event.data.token);
+        if (processedTokenRef.current !== event.data.token) {
+          handleProcessSocialLogin('FACEBOOK', event.data.token);
+        }
       }
     };
     window.addEventListener('message', handleMessage);
@@ -247,6 +275,16 @@ export const LoginPage: React.FC = () => {
       navigate('/');
     }
   };
+
+  if (isPopupCallback) {
+    return (
+      <div className="min-h-[60vh] flex flex-col items-center justify-center p-6 text-center">
+        <div className="w-12 h-12 border-4 border-primary-600 border-t-transparent rounded-full animate-spin mb-4" />
+        <h2 className="text-lg font-bold text-slate-800 mb-1">Đang hoàn tất đăng nhập...</h2>
+        <p className="text-sm text-slate-500">Cửa sổ này sẽ tự động đóng sau giây lát.</p>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-[80vh] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">

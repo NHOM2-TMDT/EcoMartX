@@ -235,10 +235,11 @@ public class ProductServiceImpl implements ProductService {
     }
 
     private void validatePrices(BigDecimal sellingPrice, BigDecimal originalPrice) {
-        if (originalPrice != null && originalPrice.compareTo(sellingPrice) <= 0) {
-            throw new BadRequestException("Giá gốc (originalPrice) phải lớn hơn giá bán (sellingPrice)");
-        }
+    // Chỉ ném lỗi khi người dùng có nhập giá gốc (> 0) nhưng giá gốc lại NHỎ HƠN giá bán (< sellingPrice)
+    if (originalPrice != null && originalPrice.compareTo(BigDecimal.ZERO) > 0 && originalPrice.compareTo(sellingPrice) < 0) {
+        throw new BadRequestException("Giá gốc (originalPrice) phải lớn hơn hoặc bằng giá bán (sellingPrice)");
     }
+}
 
     private Set<Certification> validateAndGetCertifications(List<Long> certificationIds) {
         if (certificationIds == null || certificationIds.isEmpty()) {

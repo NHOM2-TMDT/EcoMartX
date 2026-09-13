@@ -173,55 +173,58 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        <div className="p-6 bg-surface rounded-3xl border border-border hover:border-primary-400/60 hover:shadow-lg transition-all group">
-          <div className="w-12 h-12 rounded-2xl bg-primary-100 text-primary-700 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-            <Leaf className="w-6 h-6" />
+      {/* ── 4 FEATURE CARDS — gọn 2 cột trên mobile ──────────────────── */}
+      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
+        <div className="p-4 sm:p-6 bg-surface rounded-2xl sm:rounded-3xl border border-border hover:border-primary-400/60 hover:shadow-lg transition-all group">
+          <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-primary-100 text-primary-700 flex items-center justify-center mb-2.5 sm:mb-4 group-hover:scale-110 transition-transform">
+            <Leaf className="w-4.5 h-4.5 sm:w-6 sm:h-6" />
           </div>
-          <h3 className="font-bold text-base text-softdark mb-1">Minh Bạch Eco-Score</h3>
-          <p className="text-xs text-softdark-muted leading-relaxed">
+          <h3 className="font-bold text-xs sm:text-base text-softdark mb-1 leading-snug">Minh Bạch Eco-Score</h3>
+          <p className="text-[10.5px] sm:text-xs text-softdark-muted leading-relaxed line-clamp-3 sm:line-clamp-none">
             Mỗi sản phẩm đều có điểm đánh giá sinh thái từ 1 đến 5 sao theo tiêu chuẩn khắt khe.
           </p>
         </div>
 
-        <div className="p-6 bg-surface rounded-3xl border border-border hover:border-primary-400/60 hover:shadow-lg transition-all group">
-          <div className="w-12 h-12 rounded-2xl bg-autumn-100 text-autumn-700 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-            <ShieldCheck className="w-6 h-6" />
+        <div className="p-4 sm:p-6 bg-surface rounded-2xl sm:rounded-3xl border border-border hover:border-primary-400/60 hover:shadow-lg transition-all group">
+          <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-autumn-100 text-autumn-700 flex items-center justify-center mb-2.5 sm:mb-4 group-hover:scale-110 transition-transform">
+            <ShieldCheck className="w-4.5 h-4.5 sm:w-6 sm:h-6" />
           </div>
-          <h3 className="font-bold text-base text-softdark mb-1">Chứng Nhận Quốc Tế</h3>
-          <p className="text-xs text-softdark-muted leading-relaxed">
+          <h3 className="font-bold text-xs sm:text-base text-softdark mb-1 leading-snug">Chứng Nhận Quốc Tế</h3>
+          <p className="text-[10.5px] sm:text-xs text-softdark-muted leading-relaxed line-clamp-3 sm:line-clamp-none">
             Cam kết 100% sản phẩm đạt chứng nhận hữu cơ quốc tế như USDA, Fair Trade, FSC.
           </p>
         </div>
 
-        <div className="p-6 bg-surface rounded-3xl border border-border hover:border-primary-400/60 hover:shadow-lg transition-all group">
-          <div className="w-12 h-12 rounded-2xl bg-primary-100 text-primary-700 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-            <Recycle className="w-6 h-6" />
+        <div className="p-4 sm:p-6 bg-surface rounded-2xl sm:rounded-3xl border border-border hover:border-primary-400/60 hover:shadow-lg transition-all group">
+          <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-primary-100 text-primary-700 flex items-center justify-center mb-2.5 sm:mb-4 group-hover:scale-110 transition-transform">
+            <Recycle className="w-4.5 h-4.5 sm:w-6 sm:h-6" />
           </div>
-          <h3 className="font-bold text-base text-softdark mb-1">Đóng Gói 0% Nhựa</h3>
-          <p className="text-xs text-softdark-muted leading-relaxed">
+          <h3 className="font-bold text-xs sm:text-base text-softdark mb-1 leading-snug">Đóng Gói 0% Nhựa</h3>
+          <p className="text-[10.5px] sm:text-xs text-softdark-muted leading-relaxed line-clamp-3 sm:line-clamp-none">
             Sử dụng hoàn toàn vật liệu phân hủy sinh học và thùng giấy tái chế bảo vệ đại dương.
           </p>
         </div>
 
-        <div className="p-6 bg-surface rounded-3xl border border-border hover:border-primary-400/60 hover:shadow-lg transition-all group">
-          <div className="w-12 h-12 rounded-2xl bg-autumn-100 text-autumn-700 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-            <Truck className="w-6 h-6" />
+        <div className="p-4 sm:p-6 bg-surface rounded-2xl sm:rounded-3xl border border-border hover:border-primary-400/60 hover:shadow-lg transition-all group">
+          <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-autumn-100 text-autumn-700 flex items-center justify-center mb-2.5 sm:mb-4 group-hover:scale-110 transition-transform">
+            <Truck className="w-4.5 h-4.5 sm:w-6 sm:h-6" />
           </div>
-          <h3 className="font-bold text-base text-softdark mb-1">Giao Hàng COD Toàn Quốc</h3>
-          <p className="text-xs text-softdark-muted leading-relaxed">
+          <h3 className="font-bold text-xs sm:text-base text-softdark mb-1 leading-snug">Giao Hàng COD Toàn Quốc</h3>
+          <p className="text-[10.5px] sm:text-xs text-softdark-muted leading-relaxed line-clamp-3 sm:line-clamp-none">
             Kiểm tra sản phẩm tận tay trước khi thanh toán. Hỗ trợ đổi trả trong vòng 7 ngày.
           </p>
         </div>
       </section>
-      <section className="space-y-8">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div className="space-y-2.5">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary-100/90 text-primary-900 border border-primary-300/80 text-xs font-bold uppercase tracking-wider shadow-2xs">
-              <Recycle className="w-4 h-4 text-primary-700" />
+
+      {/* ── DANH MỤC SẢN PHẨM NỔI BẬT — đã sửa lỗi w-13, gọn trên mobile ── */}
+      <section className="space-y-6 sm:space-y-8">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4">
+          <div className="space-y-2 sm:space-y-2.5">
+            <div className="inline-flex items-center gap-1.5 sm:gap-2 px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-full bg-primary-100/90 text-primary-900 border border-primary-300/80 text-[10px] sm:text-xs font-bold uppercase tracking-wider shadow-2xs">
+              <Recycle className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-primary-700" />
               Khám phá danh mục
             </div>
-            <h2 className="text-2xl sm:text-3xl font-black text-softdark tracking-tight">
+            <h2 className="text-xl sm:text-3xl font-black text-softdark tracking-tight">
               Danh mục sản phẩm nổi bật
             </h2>
           </div>
@@ -229,7 +232,7 @@ export const HomePage: React.FC = () => {
           <Button
             to="/products"
             variant="link"
-            className="text-xs group gap-1"
+            className="text-xs group gap-1 self-start sm:self-auto"
           >
             Xem tất cả danh mục
             <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
@@ -237,9 +240,9 @@ export const HomePage: React.FC = () => {
         </div>
 
         {loadingCategories ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5 sm:gap-4">
             {[1, 2, 3, 4, 5, 6].map((i) => (
-              <div key={i} className="h-28 bg-primary-100/70 animate-pulse rounded-3xl border border-primary-200/50" />
+              <div key={i} className="h-24 sm:h-28 bg-primary-100/70 animate-pulse rounded-2xl sm:rounded-3xl border border-primary-200/50" />
             ))}
           </div>
         ) : categories.length === 0 ? (
@@ -256,17 +259,17 @@ export const HomePage: React.FC = () => {
             }
           />
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5 sm:gap-4">
             {categories.map((cat) => (
               <Link
                 key={cat.id}
                 to={`/products?categoryId=${cat.id}`}
-                className="group p-5 bg-surface border border-border hover:border-primary-400 rounded-3xl text-center transition-all hover:shadow-md hover:-translate-y-1 relative overflow-hidden"
+                className="group p-3.5 sm:p-5 bg-surface border border-border hover:border-primary-400 rounded-2xl sm:rounded-3xl text-center transition-all hover:shadow-md hover:-translate-y-1 relative overflow-hidden"
               >
-                <div className="w-13 h-13 mx-auto rounded-2xl bg-primary-100/70 text-primary-800 flex items-center justify-center mb-3 group-hover:bg-primary-700 group-hover:text-white transition-all shadow-2xs">
-                  <Leaf className="w-6 h-6" />
+                <div className="w-10 h-10 sm:w-12 sm:h-12 mx-auto rounded-xl sm:rounded-2xl bg-primary-100/70 text-primary-800 flex items-center justify-center mb-2 sm:mb-3 group-hover:bg-primary-700 group-hover:text-white transition-all shadow-2xs">
+                  <Leaf className="w-4.5 h-4.5 sm:w-6 sm:h-6" />
                 </div>
-                <h4 className="font-bold text-xs text-softdark group-hover:text-primary-800 line-clamp-1">
+                <h4 className="font-bold text-[11px] sm:text-xs text-softdark group-hover:text-primary-800 line-clamp-1">
                   {cat.name}
                 </h4>
               </Link>
@@ -274,6 +277,7 @@ export const HomePage: React.FC = () => {
           </div>
         )}
       </section>
+
       <section className="space-y-8">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="space-y-2.5">

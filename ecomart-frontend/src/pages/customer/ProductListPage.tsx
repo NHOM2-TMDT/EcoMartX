@@ -169,16 +169,16 @@ export const ProductListPage: React.FC = () => {
   const totalItems = pagination?.pagination?.totalItems ?? pagination?.totalElements ?? 0;
 
   return (
-    <div className="space-y-8 pb-16">
+    <div className="space-y-4 sm:space-y-8 pb-8 sm:pb-16">
       {/* ── MAIN GRID ──────────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 sm:gap-8">
 
         {/* Mobile Filter Toggle */}
-        <div className="lg:hidden flex items-center justify-between bg-surface p-4 rounded-2xl border border-border shadow-sm">
+        <div className="lg:hidden flex items-center justify-between bg-surface p-3 rounded-xl border border-border shadow-sm">
           <button
             type="button"
             onClick={() => setIsMobileFilterOpen(!isMobileFilterOpen)}
-            className="inline-flex items-center gap-2 text-sm font-bold text-softdark"
+            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-softdark"
           >
             <Filter className="w-4 h-4 text-primary-600" />
             Bộ Lọc Sinh Thái
@@ -186,14 +186,14 @@ export const ProductListPage: React.FC = () => {
               <span className="w-2 h-2 rounded-full bg-autumn-500 inline-block" />
             )}
           </button>
-          <span className="text-xs text-softdark-muted font-semibold">
+          <span className="text-[11px] sm:text-xs text-softdark-muted font-semibold">
             {totalItems} sản phẩm
           </span>
         </div>
 
         {/* ── SIDEBAR ────────────────────────────────────────────── */}
         <aside
-          className={`space-y-6 bg-surface p-5 rounded-2xl border border-border shadow-sm lg:block ${
+          className={`space-y-4 sm:space-y-6 bg-surface p-4 sm:p-5 rounded-xl sm:rounded-2xl border border-border shadow-sm lg:block ${
             isMobileFilterOpen ? 'block' : 'hidden'
           }`}
         >
@@ -333,82 +333,78 @@ export const ProductListPage: React.FC = () => {
         </aside>
 
         {/* ── PRODUCT GRID AREA ──────────────────────────────────── */}
-        <main className="lg:col-span-3 space-y-5">
+        <main className="lg:col-span-3 space-y-3 sm:space-y-5">
           {/* Sorter bar */}
-          <div className="bg-surface p-4 rounded-2xl border border-border shadow-sm flex flex-col sm:flex-row items-center justify-between gap-3">
-            <p className="text-xs font-bold text-softdark-muted">
-              Hiển thị{' '}
+          <div className="bg-surface p-2.5 sm:p-4 rounded-xl sm:rounded-2xl border border-border shadow-sm flex items-center justify-between gap-2">
+            <p className="text-[10px] sm:text-xs font-bold text-softdark-muted shrink-0">
               <span className="text-primary-700 font-extrabold">{products.length}</span>
-              {' '}/ <span className="font-extrabold text-softdark">{totalItems}</span> sản phẩm
+              <span className="hidden sm:inline">
+                {' '}/ <span className="font-extrabold text-softdark">{totalItems}</span>
+              </span>
+              {' '}sản phẩm
             </p>
 
-            <div className="flex items-center gap-2.5 w-full sm:w-auto justify-between sm:justify-start">
-              <label className="text-xs font-bold text-softdark-muted whitespace-nowrap">
-                Sắp xếp:
-              </label>
-
-              <div className="relative w-full sm:w-auto" ref={sortRef}>
-                <button
-                  type="button"
-                  onClick={() => setIsSortOpen(!isSortOpen)}
-                  className={`w-full sm:w-auto min-w-[170px] flex items-center justify-between gap-3 px-3.5 py-2 rounded-xl text-xs font-bold transition-all border shadow-xs ${
-                    isSortOpen
-                      ? 'bg-autumn-50/90 text-autumn-900 border-autumn-400 ring-2 ring-autumn-400/30'
-                      : 'bg-surface text-softdark border-border hover:border-autumn-300 hover:bg-autumn-50/40'
+            <div className="relative shrink-0" ref={sortRef}>
+              <button
+                type="button"
+                onClick={() => setIsSortOpen(!isSortOpen)}
+                className={`flex items-center justify-between gap-1.5 sm:gap-3 px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-lg sm:rounded-xl text-[10px] sm:text-xs font-bold transition-all border shadow-xs ${
+                  isSortOpen
+                    ? 'bg-autumn-50/90 text-autumn-900 border-autumn-400 ring-2 ring-autumn-400/30'
+                    : 'bg-surface text-softdark border-border hover:border-autumn-300 hover:bg-autumn-50/40'
+                }`}
+              >
+                <span className="truncate max-w-[110px] sm:max-w-none">
+                  {SORT_OPTIONS.find((s) => s.value === (filters.sort || 'newest'))?.label || 'Mới nhất'}
+                </span>
+                <ChevronDown
+                  className={`w-3 h-3 sm:w-3.5 sm:h-3.5 text-autumn-600 transition-transform duration-200 shrink-0 ${
+                    isSortOpen ? 'rotate-180 text-autumn-700' : 'text-softdark-muted'
                   }`}
-                >
-                  <span>
-                    {SORT_OPTIONS.find((s) => s.value === (filters.sort || 'newest'))?.label || 'Mới nhất'}
-                  </span>
-                  <ChevronDown
-                    className={`w-3.5 h-3.5 text-autumn-600 transition-transform duration-200 ${
-                      isSortOpen ? 'rotate-180 text-autumn-700' : 'text-softdark-muted'
-                    }`}
-                  />
-                </button>
+                />
+              </button>
 
-                {/* Custom Autumn Dropdown Menu */}
-                {isSortOpen && (
-                  <div className="absolute right-0 top-full mt-1.5 z-30 w-full sm:w-52 rounded-2xl bg-surface border border-autumn-200/90 shadow-xl shadow-autumn-950/5 p-1.5 space-y-1 backdrop-blur-md animate-in fade-in slide-in-from-top-1 duration-150">
-                    {SORT_OPTIONS.map((option) => {
-                      const isSelected = (filters.sort || 'newest') === option.value;
-                      return (
-                        <button
-                          key={option.value}
-                          type="button"
-                          onClick={() => {
-                            updateFilter({ sort: option.value });
-                            setIsSortOpen(false);
-                          }}
-                          className={`w-full flex items-center justify-between px-3 py-2 text-xs font-bold rounded-xl transition-all ${
-                            isSelected
-                              ? 'bg-gradient-to-r from-autumn-100/90 via-autumn-50 to-primary-50/60 text-autumn-900 border border-autumn-300/80 shadow-2xs'
-                              : 'text-softdark hover:bg-autumn-50/80 hover:text-autumn-800'
-                          }`}
-                        >
-                          <span>{option.label}</span>
-                          {isSelected && <Check className="w-3.5 h-3.5 text-autumn-600 shrink-0" />}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
+              {/* Custom Autumn Dropdown Menu */}
+              {isSortOpen && (
+                <div className="absolute right-0 top-full mt-1.5 z-30 w-48 sm:w-52 rounded-xl sm:rounded-2xl bg-surface border border-autumn-200/90 shadow-xl shadow-autumn-950/5 p-1.5 space-y-1 backdrop-blur-md animate-in fade-in slide-in-from-top-1 duration-150">
+                  {SORT_OPTIONS.map((option) => {
+                    const isSelected = (filters.sort || 'newest') === option.value;
+                    return (
+                      <button
+                        key={option.value}
+                        type="button"
+                        onClick={() => {
+                          updateFilter({ sort: option.value });
+                          setIsSortOpen(false);
+                        }}
+                        className={`w-full flex items-center justify-between px-3 py-2 text-[11px] sm:text-xs font-bold rounded-lg sm:rounded-xl transition-all ${
+                          isSelected
+                            ? 'bg-gradient-to-r from-autumn-100/90 via-autumn-50 to-primary-50/60 text-autumn-900 border border-autumn-300/80 shadow-2xs'
+                            : 'text-softdark hover:bg-autumn-50/80 hover:text-autumn-800'
+                        }`}
+                      >
+                        <span>{option.label}</span>
+                        {isSelected && <Check className="w-3.5 h-3.5 text-autumn-600 shrink-0" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </div>
 
           {/* Products */}
           {isLoading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-6">
               {[1, 2, 3, 4, 5, 6].map((i) => (
                 <div
                   key={i}
-                  className="bg-surface rounded-3xl p-4 border border-border space-y-3 animate-pulse"
+                  className="bg-surface rounded-xl sm:rounded-3xl p-2.5 sm:p-4 border border-border space-y-2 sm:space-y-3 animate-pulse"
                 >
-                  <div className="aspect-square bg-primary-100/70 rounded-2xl" />
-                  <div className="h-4 bg-primary-100/70 rounded-xl w-3/4" />
-                  <div className="h-3 bg-primary-100/70 rounded-xl w-1/2" />
-                  <div className="h-9 bg-primary-100/70 rounded-2xl mt-2" />
+                  <div className="aspect-square bg-primary-100/70 rounded-lg sm:rounded-2xl" />
+                  <div className="h-3 sm:h-4 bg-primary-100/70 rounded-lg sm:rounded-xl w-3/4" />
+                  <div className="h-2.5 sm:h-3 bg-primary-100/70 rounded-lg sm:rounded-xl w-1/2" />
+                  <div className="h-7 sm:h-9 bg-primary-100/70 rounded-lg sm:rounded-2xl mt-2" />
                 </div>
               ))}
             </div>
@@ -433,7 +429,7 @@ export const ProductListPage: React.FC = () => {
               }
             />
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-6">
               {products.map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}
@@ -442,15 +438,15 @@ export const ProductListPage: React.FC = () => {
 
           {/* Pagination */}
           {totalPages > 1 && (
-            <div className="flex items-center justify-center gap-2 pt-4">
+            <div className="flex items-center justify-center gap-1.5 sm:gap-2 pt-3 sm:pt-4 flex-wrap">
               <button
                 type="button"
                 onClick={() => updateFilter({ page: Math.max(1, (filters.page || 1) - 1) })}
                 disabled={(filters.page || 1) <= 1}
                 aria-label="Trang trước"
-                className="p-2 bg-surface border border-border rounded-xl text-softdark hover:bg-primary-50 hover:border-primary-400 disabled:opacity-40 transition-all"
+                className="p-1.5 sm:p-2 bg-surface border border-border rounded-lg sm:rounded-xl text-softdark hover:bg-primary-50 hover:border-primary-400 disabled:opacity-40 transition-all"
               >
-                <ChevronLeft className="w-4 h-4" />
+                <ChevronLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </button>
 
               {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
@@ -458,7 +454,7 @@ export const ProductListPage: React.FC = () => {
                   key={p}
                   type="button"
                   onClick={() => updateFilter({ page: p })}
-                  className={`w-9 h-9 rounded-xl text-xs font-extrabold transition-all ${
+                  className={`w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-extrabold transition-all ${
                     (filters.page || 1) === p
                       ? 'bg-primary-700 text-white shadow-md shadow-primary-700/20'
                       : 'bg-surface border border-border text-softdark hover:bg-primary-50 hover:border-primary-400'
@@ -475,9 +471,9 @@ export const ProductListPage: React.FC = () => {
                 }
                 disabled={(filters.page || 1) >= totalPages}
                 aria-label="Trang tiếp"
-                className="p-2 bg-surface border border-border rounded-xl text-softdark hover:bg-primary-50 hover:border-primary-400 disabled:opacity-40 transition-all"
+                className="p-1.5 sm:p-2 bg-surface border border-border rounded-lg sm:rounded-xl text-softdark hover:bg-primary-50 hover:border-primary-400 disabled:opacity-40 transition-all"
               >
-                <ChevronRight className="w-4 h-4" />
+                <ChevronRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </button>
             </div>
           )}

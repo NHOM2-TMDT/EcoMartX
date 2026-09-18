@@ -647,6 +647,7 @@ public class ReportServiceImpl implements ReportService {
                         .unitPrice(item.getUnitPrice())
                         .quantity(item.getQuantity())
                         .lineTotal(item.getLineTotal())
+                        .returnStatus(item.getReturnStatus())
                         .build());
             }
         }

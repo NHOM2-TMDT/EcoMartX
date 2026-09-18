@@ -20,15 +20,23 @@ Phạm vi là bố cục, thành phần, luồng thao tác, dữ liệu, validat
 | Loading state | Dùng skeleton hoặc chỉ báo đang tải tại khu vực dữ liệu thay vì chặn toàn bộ trang. |
 | Error state | Hiển thị thông báo rõ ràng gần khu vực phát sinh lỗi và cho phép thử lại khi phù hợp. |
 
-### 2.2. Khung giao diện quản trị
+### 2.2. Khung giao diện quản trị (Manager Portal & Admin Portal)
 
+Hệ thống cung cấp 2 khung giao diện quản trị phân tách độc lập theo vai trò:
+
+#### 2.2.1. Manager Portal (`AdminLayout.tsx` với Role `MANAGER`)
 | Thành phần | Chức năng |
 |---|---|
-| Sidebar | Điều hướng Dashboard, Users, Categories, Brands, Products, Inventory, Orders và Reviews. |
-| Top bar | Tiêu đề trang hiện tại, thông tin Admin, menu tài khoản và đăng xuất. |
-| Nội dung chính | Khu vực bảng dữ liệu, bộ lọc, biểu mẫu và thao tác quản trị. |
-| Table | Hiển thị danh sách, hỗ trợ lọc, phân trang và nút xem/chỉnh sửa theo quyền. |
-| Modal xác nhận | Chỉ dùng cho hành động thay đổi trạng thái quan trọng: khóa/mở khóa tài khoản, hủy đơn, hoàn thành đơn, ẩn/hiện đánh giá. |
+| Sidebar | Điều hướng chuyên biệt cho Vận hành & Kinh doanh: Dashboard & 12 Báo cáo (`/manager/dashboard`), Danh mục (`/manager/categories`), Thương hiệu (`/manager/brands`), Hàng hóa xanh (`/manager/products`), Kho & Tồn kho (`/manager/inventory`), Chứng nhận nhãn xanh (`/manager/certifications`), Đơn hàng (`/manager/orders`), Vận đơn giao hàng (`/manager/shipping`), Yêu cầu đổi trả & QC (`/manager/returns`), Chính sách sàn (`/manager/policies`), Đánh giá (`/manager/reviews`), Nội dung & Liên hệ CSKH (`/manager/content`, `/manager/contact`). |
+| Top bar | Tiêu đề trang, Badge "Manager Portal", Avatar người quản lý, menu tài khoản và đăng xuất. |
+| Nội dung chính | Khu vực bảng dữ liệu nghiệp vụ, bộ lọc đa chiều, biểu đồ phân tích và form thao tác. |
+
+#### 2.2.2. Admin Portal (`AdminLayout.tsx` với Role `ADMIN`)
+| Thành phần | Chức năng |
+|---|---|
+| Sidebar | Điều hướng chuyên biệt cho Quản trị hệ thống & An ninh: Dashboard an ninh (`/admin/dashboard`), Quản lý Người dùng & Phân quyền (`/admin/users`), Cài đặt Hệ thống & Secrets (`/admin/settings`). |
+| Top bar | Tiêu đề trang, Badge "Admin Portal", Avatar quản trị viên, menu tài khoản và đăng xuất. |
+| Nội dung chính | Khu vực giám sát tài khoản toàn hệ thống, cấp/thu hồi quyền Manager, khóa/mở khóa tài khoản, và thiết lập thông số Secrets bảo mật (VNPay, SePay, Resend, OAuth2). |
 
 ### 2.3. Quy tắc UX chung
 

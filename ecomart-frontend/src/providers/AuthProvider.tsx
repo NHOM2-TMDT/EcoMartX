@@ -143,6 +143,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           return;
         }
         dispatch({ type: 'LOGOUT' });
+        const customErr = error as { response?: { status?: number } };
+        if (customErr.response?.status === 403 && window.location.pathname !== '/login') {
+          window.location.href = '/login?reason=locked';
+        }
       })
       .finally(() => {
         if (!controller.signal.aborted) {
@@ -156,7 +160,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   }, []);
 
   /**
-   * USEFFECT 2: Lắng nghe sự kiện force_logout từ axiosClient
+   * USEFFECT 2: Lắng nghe sự kiện force_logout, account_locked và đồng bộ đa tab qua storage
    */
   useEffect(() => {
     const handleForceLogout = (): void => {
@@ -164,9 +168,29 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       window.location.href = '/login';
     };
 
+    const handleAccountLocked = (): void => {
+      dispatch({ type: 'LOGOUT' });
+      if (window.location.pathname !== '/login') {
+        window.location.href = '/login?reason=locked';
+      }
+    };
+
+    const handleStorageChange = (e: StorageEvent): void => {
+      if (e.key === 'accessToken' && !e.newValue) {
+        dispatch({ type: 'LOGOUT' });
+        if (window.location.pathname !== '/login') {
+          window.location.href = '/login?reason=locked';
+        }
+      }
+    };
+
     window.addEventListener('force_logout', handleForceLogout);
+    window.addEventListener('account_locked', handleAccountLocked);
+    window.addEventListener('storage', handleStorageChange);
     return () => {
       window.removeEventListener('force_logout', handleForceLogout);
+      window.removeEventListener('account_locked', handleAccountLocked);
+      window.removeEventListener('storage', handleStorageChange);
     };
   }, []);
 

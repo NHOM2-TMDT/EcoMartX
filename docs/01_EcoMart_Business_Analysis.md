@@ -538,27 +538,39 @@ Website hướng đến mô hình mua sắm trực tuyến: khách hàng tìm ki
 | SCR-C-09 | Chi tiết đơn hàng | Hiển thị địa chỉ nhận hàng, sản phẩm, giá, số lượng, tổng tiền, trạng thái và lý do hủy nếu có. |
 | SCR-C-10 | Lịch sử mua hàng | Hiển thị các đơn đã hoàn thành hoặc đã hủy. |
 | SCR-C-11 | Tạo đánh giá sản phẩm | Cho phép Customer nhập điểm và nội dung đánh giá cho sản phẩm đủ điều kiện. |
+| SCR-C-12 | Tra cứu hành trình vận đơn | Modal timeline 5 bước chi tiết lịch sử vận chuyển đơn hàng. |
+| SCR-C-13 | Yêu cầu đổi trả hàng | Nộp yêu cầu hoàn tiền/đổi hàng kèm hình ảnh bằng chứng và theo dõi tiến trình thẩm định. |
 
-### 11.3. Màn hình Admin
+### 11.3. Màn hình Manager (Quản lý Vận hành & Kinh doanh)
 
 | ID | Màn hình | Nội dung chính |
 |---|---|---|
-| SCR-A-01 | Đăng nhập quản trị | Đăng nhập vào khu vực quản trị. |
-| SCR-A-02 | Dashboard | Hiển thị số liệu tổng quan về đơn hàng, doanh thu, sản phẩm và người dùng. |
-| SCR-A-03 | Quản lý người dùng | Danh sách Customer, tìm kiếm và cập nhật trạng thái hoạt động. |
-| SCR-A-04 | Quản lý danh mục | Danh sách, thêm, sửa và cập nhật trạng thái danh mục. |
-| SCR-A-05 | Quản lý thương hiệu | Danh sách, thêm, sửa và cập nhật trạng thái thương hiệu. |
-| SCR-A-06 | Quản lý sản phẩm | Danh sách sản phẩm, tìm kiếm và thao tác quản lý. |
-| SCR-A-07 | Thêm/Sửa sản phẩm | Nhập hoặc chỉnh sửa thông tin, hình ảnh, giá bán, giá cũ, điểm thân thiện môi trường, vật liệu, chứng nhận gắn kèm, danh mục, thương hiệu và trạng thái sản phẩm. |
-| SCR-A-08 | Quản lý tồn kho | Xem tồn kho và cập nhật số lượng của từng sản phẩm. |
-| SCR-A-09 | Quản lý đơn hàng | Danh sách đơn hàng; hỗ trợ tìm kiếm, lọc theo trạng thái xử lý và trạng thái thanh toán. |
-| SCR-A-10 | Chi tiết/xử lý đơn hàng | Xem chi tiết đơn, trạng thái/lịch sử thanh toán và xác nhận, hủy hoặc hoàn thành đơn theo trạng thái hợp lệ. |
-| SCR-A-11 | Quản lý đánh giá | Xem danh sách đánh giá và ẩn đánh giá không phù hợp. |
-| SCR-A-12 | Báo cáo doanh thu | Xem doanh thu từ đơn hoàn thành theo khoảng thời gian. |
-| SCR-A-13 | Quản lý chứng nhận | Danh sách, thêm, sửa và cập nhật trạng thái chứng nhận/nhãn xanh. |
-| SCR-A-14 | Quản lý liên hệ | Danh sách tin nhắn liên hệ/feedback, xem chi tiết và đánh dấu đã xử lý. |
-| SCR-A-15 | Quản lý nội dung trang | Chỉnh sửa tiêu đề/nội dung 3 trang chính sách. |
-| SCR-A-16 | Cấu hình cửa hàng | Cập nhật SĐT, email, địa chỉ và đường dẫn nhúng Google Maps. |
+| SCR-M-01 | Đăng nhập khu vực quản trị | Đăng nhập tài khoản phân quyền quản trị (tự động điều hướng đến `/manager/dashboard`). |
+| SCR-M-02 | Manager Dashboard & Báo cáo | Bảng điều khiển kinh doanh: 12 báo cáo chuyên sâu (Doanh thu, Top bán chạy, Danh mục, Thương hiệu, Phương thức thanh toán, Tăng trưởng, Khách hàng VIP, Cảnh báo tồn kho, CSAT, Eco-Impact). |
+| SCR-M-03 | Quản lý danh mục | Danh sách, thêm, sửa và cập nhật trạng thái hoạt động của danh mục sản phẩm xanh. |
+| SCR-M-04 | Quản lý thương hiệu | Danh sách, thêm, sửa và cập nhật trạng thái thương hiệu đối tác sinh thái. |
+| SCR-M-05 | Quản lý sản phẩm | Danh sách hàng hóa xanh, tìm kiếm, lọc và thao tác kích hoạt/vô hiệu hóa. |
+| SCR-M-06 | Thêm/Sửa sản phẩm | Nhập thông tin, hình ảnh, giá bán, giá khuyến mại, điểm Eco-Score (1-5 sao), vật liệu xanh, chứng nhận gắn kèm. |
+| SCR-M-07 | Quản lý tồn kho | Theo dõi số lượng tồn kho thời gian thực, nhập kho hàng loạt và nhận cảnh báo hàng sắp hết/hết hàng. |
+| SCR-M-08 | Quản lý chứng nhận sinh thái | Danh sách, thêm, sửa và cập nhật trạng thái các chứng nhận nhãn xanh tiêu chuẩn. |
+| SCR-M-09 | Quản lý đơn hàng | Danh sách đơn hàng toàn sàn; lọc theo trạng thái duyệt và trạng thái thanh toán. |
+| SCR-M-10 | Chi tiết & xử lý đơn hàng | Xem chi tiết người nhận, sản phẩm mua, đối soát thanh toán, duyệt đơn (`CONFIRMED`), chuyển giao giao vận, hoàn thành hoặc hủy đơn. |
+| SCR-M-11 | Quản lý vận chuyển | Theo dõi danh sách vận đơn, đơn vị vận chuyển, mã vận đơn và cập nhật tiến trình giao hàng 5 bước. |
+| SCR-M-12 | Quản lý đổi trả hàng | Tiếp nhận danh sách yêu cầu đổi trả của khách hàng, theo dõi trạng thái thẩm định. |
+| SCR-M-13 | Chi tiết & thẩm định QC đổi trả | Xem hình ảnh/video bằng chứng khách gửi, lập biên bản kiểm tra chất lượng (QC inspection), phê duyệt hoặc từ chối hoàn tiền/đổi hàng. |
+| SCR-M-14 | Quản lý chính sách sàn | Thiết lập và quản lý các điều khoản chính sách đổi trả, bảo hành, vận chuyển xanh. |
+| SCR-M-15 | Quản lý đánh giá | Xem danh sách đánh giá của khách hàng và ẩn các đánh giá không phù hợp. |
+| SCR-M-16 | Quản lý nội dung & liên hệ | Soạn thảo bài viết trang nội dung tĩnh; tiếp nhận và phản hồi tin nhắn/góp ý từ khách hàng. |
+| SCR-M-17 | Hồ sơ quản lý | Xem và cập nhật thông tin cá nhân, đổi mật khẩu người quản lý. |
+
+### 11.4. Màn hình Admin (Quản trị viên Hệ thống & Bảo mật)
+
+| ID | Màn hình | Nội dung chính |
+|---|---|---|
+| SCR-A-01 | Admin Dashboard | Bảng điều khiển an ninh: Thống kê tài khoản toàn hệ thống (tổng người dùng, đang hoạt động, bị khóa, tỷ lệ mua hàng) và tài khoản mới. |
+| SCR-A-02 | Quản lý người dùng & phân quyền | Danh sách tài khoản người dùng toàn sàn, tìm kiếm, bổ nhiệm/thu hồi quyền `MANAGER`, khóa/mở khóa tài khoản. |
+| SCR-A-03 | Cấu hình hệ thống & bảo mật Secrets | Quản lý thông số kỹ thuật nhạy cảm: VNPay Sandbox (TmnCode, HashSecret), SePay VietQR (API Token, Webhook Secret), Resend Email API Key, Google/Facebook OAuth2 Client Secrets. |
+| SCR-A-04 | Hồ sơ quản trị viên | Xem và cập nhật thông tin tài khoản root Admin, đổi mật khẩu bảo mật cao. |
 
 ## 12. Kết luận
 

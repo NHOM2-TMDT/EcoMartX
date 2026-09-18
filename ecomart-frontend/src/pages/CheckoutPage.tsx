@@ -10,6 +10,9 @@ import {
   Package,
   AlertCircle,
   Loader2,
+  Plus,
+  CheckSquare,
+  Square,
 } from 'lucide-react';
 import { addressApi } from '../services/addressApi';
 import { orderApi } from '../services/orderApi';
@@ -17,6 +20,7 @@ import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
 import { Address, CartItem, PaymentMethod, CustomAxiosError } from '../types';
 import { VietQrModal } from '../components/payment/VietQrModal';
+import AddressModal from '../components/address/AddressModal';
 
 interface CheckoutLocationState {
   selectedCartItemIds?: number[];
@@ -61,16 +65,56 @@ export const CheckoutPage: React.FC = () => {
 
   // Lấy danh sách item đã chọn từ CartPage navigate state
   const locationState = location.state as CheckoutLocationState | null;
-  const selectedCartItemIds = useMemo(
-    () => new Set<number>(locationState?.selectedCartItemIds ?? []),
-    [locationState]
+
+  // Quản lý các cartItemId được chọn để mua
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(() => {
+    if (locationState?.selectedCartItemIds && locationState.selectedCartItemIds.length > 0) {
+      return new Set<number>(locationState.selectedCartItemIds);
+    }
+    return new Set<number>();
+  });
+
+  // Tự động khởi tạo selectedIds nếu chưa có từ locationState hoặc khi cartItems load xong
+  useEffect(() => {
+    if (locationState?.selectedCartItemIds && locationState.selectedCartItemIds.length > 0) {
+      setSelectedIds(new Set(locationState.selectedCartItemIds));
+    } else if (cartItems.length > 0) {
+      setSelectedIds(new Set(cartItems.filter((i) => i.isAvailable).map((i) => i.id)));
+    }
+  }, [locationState, cartItems]);
+
+  const handleToggleSelectItem = (cartItemId: number): void => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(cartItemId)) {
+        next.delete(cartItemId);
+      } else {
+        next.add(cartItemId);
+      }
+      return next;
+    });
+  };
+
+  const availableItems = useMemo(
+    () => cartItems.filter((i) => i.isAvailable),
+    [cartItems]
   );
 
-  // Lọc các item đã chọn để preview
+  const isAllSelected =
+    availableItems.length > 0 && selectedIds.size === availableItems.length;
+
+  const handleToggleSelectAll = (): void => {
+    if (isAllSelected) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(availableItems.map((i) => i.id)));
+    }
+  };
+
+  // Lọc các item đã chọn để preview và tính tiền
   const itemsToCheckout: CartItem[] = useMemo(() => {
-    if (selectedCartItemIds.size === 0) return cartItems;
-    return cartItems.filter((item) => selectedCartItemIds.has(item.id));
-  }, [cartItems, selectedCartItemIds]);
+    return cartItems.filter((item) => selectedIds.has(item.id));
+  }, [cartItems, selectedIds]);
 
   const checkoutTotal: number = useMemo(() =>
     itemsToCheckout.reduce((s, i) => s + i.sellingPrice * i.quantity, 0),
@@ -81,6 +125,7 @@ export const CheckoutPage: React.FC = () => {
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [selectedAddressId, setSelectedAddressId] = useState<number | null>(null);
   const [isLoadingAddr, setIsLoadingAddr] = useState<boolean>(true);
+  const [isAddressModalOpen, setIsAddressModalOpen] = useState<boolean>(false);
 
   // Phương thức thanh toán
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('COD');
@@ -110,7 +155,12 @@ export const CheckoutPage: React.FC = () => {
         const addrs = res.data || [];
         setAddresses(addrs);
         const def = addrs.find((a) => a.isDefault) ?? addrs[0];
-        if (def) setSelectedAddressId(def.id);
+        if (def) {
+          setSelectedAddressId(def.id);
+        } else if (addrs.length === 0) {
+          // Khách hàng chưa có địa chỉ -> Tự động mở popup thêm địa chỉ trực tiếp
+          setIsAddressModalOpen(true);
+        }
       } catch {
         showToast('Không thể tải danh sách địa chỉ giao hàng.', 'error');
       } finally {
@@ -120,13 +170,26 @@ export const CheckoutPage: React.FC = () => {
     load();
   }, [showToast]);
 
+  const handleAddressCreated = (newAddress: Address): void => {
+    setAddresses((prev) => {
+      if (newAddress.isDefault) {
+        return [newAddress, ...prev.map((a) => ({ ...a, isDefault: false }))];
+      }
+      return [newAddress, ...prev];
+    });
+    setSelectedAddressId(newAddress.id);
+    setIsAddressModalOpen(false);
+    showToast('Đã lưu và chọn địa chỉ nhận hàng cho đơn này!', 'success');
+  };
+
   const handlePlaceOrder = async (): Promise<void> => {
-    if (!selectedAddressId) {
-      showToast('Vui lòng chọn địa chỉ giao hàng.', 'warning');
+    if (!selectedAddressId || addresses.length === 0) {
+      setIsAddressModalOpen(true);
+      showToast('Vui lòng thêm địa chỉ nhận hàng để hoàn tất đặt hàng.', 'warning');
       return;
     }
-    if (itemsToCheckout.length === 0) {
-      showToast('Giỏ hàng trống. Vui lòng thêm sản phẩm trước.', 'warning');
+    if (itemsToCheckout.length === 0 || selectedIds.size === 0) {
+      showToast('Vui lòng tick chọn ít nhất một sản phẩm để hoàn tất đặt hàng.', 'warning');
       return;
     }
 
@@ -135,11 +198,12 @@ export const CheckoutPage: React.FC = () => {
       const res = await orderApi.createOrder({
         addressId: selectedAddressId,
         paymentMethod,
+        cartItemIds: Array.from(selectedIds),
       });
 
       const createdOrder = res.data?.order;
 
-      await fetchCart(); // Làm mới giỏ hàng sau khi đặt
+      await fetchCart(); // Làm mới giỏ hàng sau khi đặt (chỉ xóa món đã mua)
 
       if (paymentMethod === 'VNPAY' && createdOrder) {
         // Chuyển hướng sang cổng Giả lập VNPay Sandbox
@@ -204,42 +268,68 @@ export const CheckoutPage: React.FC = () => {
         <div className="lg:col-span-2 space-y-6">
           {/* [1] Preview Sản Phẩm Đặt Hàng */}
           <div className="bg-white border border-gray-200/80 rounded-2xl p-5 shadow-sm space-y-4">
-            <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-              <Leaf className="w-4 h-4 text-emerald-600" />
-              Sản Phẩm Đặt Hàng ({itemsToCheckout.length} mặt hàng)
-            </h2>
-
-            <div className="space-y-3">
-              {itemsToCheckout.map((item) => (
-                <div
-                  key={item.id}
-                  className="flex items-center gap-3 py-2 border-b border-gray-50 last:border-0"
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                <Leaf className="w-4 h-4 text-emerald-600" />
+                Sản Phẩm Đặt Hàng ({itemsToCheckout.length}/{cartItems.length} món được chọn)
+              </h2>
+              {availableItems.length > 1 && (
+                <button
+                  type="button"
+                  onClick={handleToggleSelectAll}
+                  className="text-xs font-semibold text-emerald-600 hover:text-emerald-700 transition-colors"
                 >
-                  <img
-                    src={
-                      item.productImageUrl ||
-                      'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?w=100'
-                    }
-                    alt={item.productName}
-                    className="w-12 h-12 rounded-xl object-cover bg-slate-100 flex-shrink-0"
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).src =
-                        'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?w=100';
-                    }}
-                  />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs font-bold text-slate-800 line-clamp-1">
-                      {item.productName}
-                    </p>
-                    <p className="text-[11px] text-slate-500">
-                      {formatCurrency(item.sellingPrice)} × {item.quantity}
-                    </p>
+                  {isAllSelected ? 'Bỏ chọn tất cả' : 'Chọn tất cả'}
+                </button>
+              )}
+            </div>
+
+            <div className="space-y-2.5">
+              {cartItems.map((item) => {
+                const isSelected = selectedIds.has(item.id);
+                return (
+                  <div
+                    key={item.id}
+                    onClick={() => item.isAvailable && handleToggleSelectItem(item.id)}
+                    className={`flex items-center gap-3.5 p-3 rounded-xl border transition-all cursor-pointer ${
+                      isSelected
+                        ? 'bg-emerald-50/40 border-emerald-200 shadow-xs'
+                        : 'bg-white border-gray-100 opacity-60 hover:opacity-100'
+                    } ${!item.isAvailable ? 'opacity-40 cursor-not-allowed' : ''}`}
+                  >
+                    <div className="flex-shrink-0 text-emerald-600">
+                      {isSelected ? (
+                        <CheckSquare className="w-4 h-4 text-emerald-600" />
+                      ) : (
+                        <Square className="w-4 h-4 text-slate-300" />
+                      )}
+                    </div>
+                    <img
+                      src={
+                        item.productImageUrl ||
+                        'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?w=100'
+                      }
+                      alt={item.productName}
+                      className="w-12 h-12 rounded-xl object-cover bg-slate-100 flex-shrink-0 border border-slate-100"
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).src =
+                          'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?w=100';
+                      }}
+                    />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs font-bold text-slate-800 line-clamp-1">
+                        {item.productName}
+                      </p>
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        {formatCurrency(item.sellingPrice)} × {item.quantity}
+                      </p>
+                    </div>
+                    <span className="text-xs font-extrabold text-slate-900 flex-shrink-0">
+                      {formatCurrency(item.sellingPrice * item.quantity)}
+                    </span>
                   </div>
-                  <span className="text-xs font-extrabold text-slate-900 flex-shrink-0">
-                    {formatCurrency(item.sellingPrice * item.quantity)}
-                  </span>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
 
@@ -250,12 +340,22 @@ export const CheckoutPage: React.FC = () => {
                 <MapPin className="w-4 h-4 text-emerald-600" />
                 Địa Chỉ Giao Hàng
               </h2>
-              <Link
-                to="/profile?tab=address"
-                className="text-xs font-bold text-emerald-600 hover:text-emerald-700 transition-colors"
-              >
-                Quản lý địa chỉ →
-              </Link>
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setIsAddressModalOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold rounded-xl border border-emerald-200 transition-colors"
+                >
+                  <Plus className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>+ Thêm địa chỉ mới</span>
+                </button>
+                <Link
+                  to="/profile?tab=address"
+                  className="text-xs font-semibold text-slate-400 hover:text-slate-600 transition-colors"
+                >
+                  Quản lý →
+                </Link>
+              </div>
             </div>
 
             {isLoadingAddr ? (
@@ -264,19 +364,28 @@ export const CheckoutPage: React.FC = () => {
                 Đang tải danh sách địa chỉ...
               </div>
             ) : addresses.length === 0 ? (
-              <div className="flex items-center gap-3 p-4 bg-amber-50 border border-amber-200 rounded-xl">
-                <AlertCircle className="w-5 h-5 text-amber-600 flex-shrink-0" />
-                <div>
-                  <p className="text-xs font-bold text-amber-800">
-                    Bạn chưa có địa chỉ giao hàng nào
-                  </p>
-                  <Link
-                    to="/profile?tab=address"
-                    className="text-xs text-amber-700 underline"
-                  >
-                    Thêm địa chỉ mới tại đây
-                  </Link>
+              <div className="p-5 bg-emerald-50/60 border border-emerald-200 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div className="flex items-center gap-3 text-center sm:text-left">
+                  <div className="w-10 h-10 bg-emerald-100 text-emerald-700 rounded-xl flex items-center justify-center flex-shrink-0">
+                    <MapPin className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold text-emerald-950">
+                      Bạn chưa có địa chỉ nhận hàng nào
+                    </p>
+                    <p className="text-xs text-emerald-700 mt-0.5">
+                      Vui lòng nhập địa chỉ nhận hàng để EcoMart chuẩn bị và giao kiện hàng cho bạn.
+                    </p>
+                  </div>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => setIsAddressModalOpen(true)}
+                  className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-md shadow-emerald-600/20 flex items-center gap-1.5 whitespace-nowrap transition-all"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Thêm địa chỉ ngay</span>
+                </button>
               </div>
             ) : (
               <div className="space-y-2.5">
@@ -414,7 +523,7 @@ export const CheckoutPage: React.FC = () => {
             <button
               type="button"
               onClick={handlePlaceOrder}
-              disabled={isSubmitting || addresses.length === 0 || !selectedAddressId}
+              disabled={isSubmitting || itemsToCheckout.length === 0}
               className="w-full py-3.5 px-6 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-2xl shadow-lg shadow-emerald-600/20 transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 active:scale-[0.98]"
             >
               {isSubmitting ? (
@@ -462,6 +571,13 @@ export const CheckoutPage: React.FC = () => {
           }}
         />
       )}
+
+      {/* Address Creation Modal */}
+      <AddressModal
+        isOpen={isAddressModalOpen}
+        onClose={() => setIsAddressModalOpen(false)}
+        onSuccess={handleAddressCreated}
+      />
     </div>
   );
 };

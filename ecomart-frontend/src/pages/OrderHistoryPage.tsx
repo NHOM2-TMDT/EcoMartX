@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Package,
   Clock,
@@ -10,9 +10,13 @@ import {
   RefreshCw,
   ShoppingBag,
   Loader2,
+  Truck,
+  Navigation,
+  RotateCcw,
 } from 'lucide-react';
 import { orderApi } from '../services/orderApi';
 import { useToast } from '../context/ToastContext';
+import { useCart } from '../context/CartContext';
 import { Order, OrderStatus, CustomAxiosError } from '../types';
 
 type TabStatus = 'ALL' | OrderStatus;
@@ -72,6 +76,44 @@ const getStatusConfig = (
   return configs[status] ?? { label: status, color: 'bg-slate-100 text-slate-700', icon: null };
 };
 
+const getOrderBadge = (
+  order: Order
+): { label: string; color: string; icon: React.ReactNode } => {
+  if (order.status === 'CONFIRMED' && order.shippingOrder) {
+    const sStatus = order.shippingOrder.status;
+    if (sStatus === 'DELIVERING') {
+      return {
+        label: 'Đang vận chuyển',
+        color: 'bg-blue-100 text-blue-800 border-blue-200',
+        icon: <Truck className="w-3.5 h-3.5" />,
+      };
+    }
+    if (sStatus === 'ARRIVED_AT_LOCAL_HUB') {
+      return {
+        label: 'Đến bưu cục (Giao 24h)',
+        color: 'bg-amber-100 text-amber-800 border-amber-300 font-bold',
+        icon: <Navigation className="w-3.5 h-3.5" />,
+      };
+    }
+    if (sStatus === 'PICKING') {
+      return {
+        label: 'Bưu tá đang lấy hàng',
+        color: 'bg-indigo-100 text-indigo-800 border-indigo-200',
+        icon: <Truck className="w-3.5 h-3.5" />,
+      };
+    }
+    if (sStatus === 'READY_TO_PICK') {
+      return {
+        label: 'Chờ bưu tá lấy',
+        color: 'bg-amber-100 text-amber-800 border-amber-200',
+        icon: <Clock className="w-3.5 h-3.5" />,
+      };
+    }
+  }
+
+  return getStatusConfig(order.status);
+};
+
 const getPaymentMethodLabel = (method: string): string => {
   const map: Record<string, string> = {
     COD: 'Thanh toán khi nhận',
@@ -82,7 +124,9 @@ const getPaymentMethodLabel = (method: string): string => {
 };
 
 export const OrderHistoryPage: React.FC = () => {
+  const navigate = useNavigate();
   const { showToast } = useToast();
+  const { handleAddToCart } = useCart();
 
   const [orders, setOrders] = useState<Order[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -93,6 +137,24 @@ export const OrderHistoryPage: React.FC = () => {
   // Xác nhận hủy đơn bằng state (không dùng window.confirm)
   const [cancelConfirmId, setCancelConfirmId] = useState<number | null>(null);
   const [isCancelling, setIsCancelling] = useState<boolean>(false);
+  const [reorderingId, setReorderingId] = useState<number | null>(null);
+
+  const handleReorder = async (order: Order): Promise<void> => {
+    if (!order || !order.items || order.items.length === 0) return;
+    setReorderingId(order.id);
+    let addedCount = 0;
+    for (const item of order.items) {
+      const ok = await handleAddToCart(item.productId, item.quantity);
+      if (ok) addedCount++;
+    }
+    setReorderingId(null);
+    if (addedCount > 0) {
+      showToast(`Đã thêm ${addedCount} sản phẩm vào giỏ hàng.`, 'success');
+      navigate('/cart');
+    } else {
+      showToast('Không thể thêm sản phẩm vào giỏ hàng. Sản phẩm có thể đã hết hàng.', 'error');
+    }
+  };
 
   const fetchOrders = useCallback(async () => {
     setIsLoading(true);
@@ -133,7 +195,7 @@ export const OrderHistoryPage: React.FC = () => {
     setIsCancelling(true);
     try {
       await orderApi.cancelOrder(orderId);
-      showToast('Đã hủy đơn hàng thành công. Tồn kho đã được hoàn trả.', 'success');
+      showToast('Đã hủy đơn hàng thành công.', 'success');
       setCancelConfirmId(null);
       fetchOrders();
     } catch (error: unknown) {
@@ -226,7 +288,7 @@ export const OrderHistoryPage: React.FC = () => {
       ) : (
         <div className="space-y-4">
           {orders.map((order) => {
-            const statusCfg = getStatusConfig(order.status);
+            const statusCfg = getOrderBadge(order);
             return (
               <div
                 key={order.id}
@@ -324,7 +386,7 @@ export const OrderHistoryPage: React.FC = () => {
 
                 {/* Footer actions */}
                 <div className="px-4 sm:px-5 py-3 border-t border-gray-100 flex items-center justify-between gap-3">
-                  {order.status === 'PENDING' && cancelConfirmId !== order.id && (
+                  {(order.status === 'PENDING' || (order.status === 'CONFIRMED' && (!order.shippingOrder || order.shippingOrder.status === 'READY_TO_PICK'))) && cancelConfirmId !== order.id && (
                     <button
                       type="button"
                       onClick={() => setCancelConfirmId(order.id)}
@@ -333,14 +395,38 @@ export const OrderHistoryPage: React.FC = () => {
                       Hủy đơn hàng
                     </button>
                   )}
+                  {order.status === 'CONFIRMED' && order.shippingOrder && order.shippingOrder.status !== 'READY_TO_PICK' && (
+                    <span className="inline-flex items-center gap-1.5 text-xs text-slate-500 italic bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200">
+                      <Truck className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
+                      Đơn hàng đã được bàn giao cho đơn vị vận chuyển, không thể hủy.
+                    </span>
+                  )}
                   {cancelConfirmId === order.id ? null : <span />}
 
-                  <Link
-                    to={`/orders/${order.id}`}
-                    className="inline-flex items-center gap-1 text-xs font-bold text-emerald-600 hover:text-emerald-700 transition-colors ml-auto"
-                  >
-                    Xem chi tiết <ChevronRight className="w-3.5 h-3.5" />
-                  </Link>
+                  <div className="flex items-center gap-2 ml-auto">
+                    {(order.status === 'CONFIRMED' || order.status === 'COMPLETED' || order.status === 'CANCELLED') && (
+                      <button
+                        type="button"
+                        onClick={() => handleReorder(order)}
+                        disabled={reorderingId === order.id}
+                        className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3 py-1.5 rounded-xl transition-colors disabled:opacity-50"
+                      >
+                        {reorderingId === order.id ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <RotateCcw className="w-3.5 h-3.5 text-emerald-600" />
+                        )}
+                        Mua lại
+                      </button>
+                    )}
+
+                    <Link
+                      to={`/orders/${order.id}`}
+                      className="inline-flex items-center gap-1 text-xs font-bold text-emerald-600 hover:text-emerald-700 transition-colors"
+                    >
+                      Xem chi tiết <ChevronRight className="w-3.5 h-3.5" />
+                    </Link>
+                  </div>
                 </div>
               </div>
             );

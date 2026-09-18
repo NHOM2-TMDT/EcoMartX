@@ -19,6 +19,8 @@ import com.ecomart.security.UserPrincipal;
 import com.ecomart.service.AuthService;
 import com.ecomart.service.EmailService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,6 +32,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class AuthServiceImpl implements AuthService {
@@ -124,6 +127,10 @@ public class AuthServiceImpl implements AuthService {
         User user = userRepository.findByEmail(normalizedEmail)
                 .orElseThrow(() -> new ResourceNotFoundException("Tài khoản không tồn tại."));
 
+        if (!user.isActive()) {
+            throw new ForbiddenException("Tài khoản của bạn đã bị khóa.");
+        }
+
         user.setEmailVerified(true);
         userRepository.save(user);
 
@@ -148,6 +155,10 @@ public class AuthServiceImpl implements AuthService {
         String normalizedEmail = request.getEmail().trim().toLowerCase();
         User user = userRepository.findByEmail(normalizedEmail)
                 .orElseThrow(() -> new ResourceNotFoundException("Tài khoản với email này không tồn tại."));
+
+        if (!user.isActive()) {
+            throw new ForbiddenException("Tài khoản của bạn đã bị khóa.");
+        }
 
         if (user.isEmailVerified()) {
             throw new BadRequestException("Tài khoản này đã được xác thực email trước đó.");
@@ -252,6 +263,10 @@ public class AuthServiceImpl implements AuthService {
         User user = userRepository.findByEmail(normalizedEmail)
                 .orElseThrow(() -> new ResourceNotFoundException("Tài khoản với email này không tồn tại."));
 
+        if (!user.isActive()) {
+            throw new ForbiddenException("Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên để được hỗ trợ.");
+        }
+
         // Kiểm tra Cooldown 60s & Rate Limit 5/15p
         checkPasswordResetCooldownAndRateLimit(user);
 
@@ -287,6 +302,10 @@ public class AuthServiceImpl implements AuthService {
         String normalizedEmail = request.getEmail().trim().toLowerCase();
         User user = userRepository.findByEmail(normalizedEmail)
                 .orElseThrow(() -> new ResourceNotFoundException("Tài khoản không tồn tại."));
+
+        if (!user.isActive()) {
+            throw new ForbiddenException("Tài khoản của bạn đã bị khóa.");
+        }
 
         PasswordResetToken resetToken = passwordResetTokenRepository
                 .findFirstByUserAndIsUsedFalseOrderByCreatedAtDesc(user)
@@ -331,6 +350,9 @@ public class AuthServiceImpl implements AuthService {
         }
 
         User user = resetToken.getUser();
+        if (!user.isActive()) {
+            throw new ForbiddenException("Tài khoản của bạn đã bị khóa.");
+        }
         user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
         userRepository.save(user);
 
@@ -398,11 +420,25 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    @Transactional
     public AuthResponse socialLogin(SocialLoginRequest request) {
         com.ecomart.dto.response.SocialUserInfo socialUserInfo = socialAuthService.verifyAndGetUserInfo(request.getProvider(), request.getToken());
         String normalizedEmail = socialUserInfo.getEmail().trim().toLowerCase();
 
+        User user = getOrCreateSocialUser(socialUserInfo, normalizedEmail, request.getProvider());
+
+        String accessToken = tokenProvider.generateToken(user.getEmail(), user.getId(), user.getRole().getName());
+        String refreshToken = tokenProvider.generateRefreshToken(user.getEmail(), user.getId(), user.getRole().getName());
+
+        return AuthResponse.builder()
+                .accessToken(accessToken)
+                .refreshToken(refreshToken)
+                .tokenType("Bearer")
+                .expiresIn(tokenProvider.getJwtExpirationMs())
+                .user(mapToUserResponse(user))
+                .build();
+    }
+
+    private synchronized User getOrCreateSocialUser(com.ecomart.dto.response.SocialUserInfo socialUserInfo, String normalizedEmail, com.ecomart.entity.enums.AuthProvider provider) {
         User user = userRepository.findByEmail(normalizedEmail).orElse(null);
 
         if (user != null) {
@@ -423,42 +459,38 @@ public class AuthServiceImpl implements AuthService {
                 updated = true;
             }
             if (updated) {
-                userRepository.save(user);
+                user = userRepository.save(user);
             }
-        } else {
-            Role customerRole = roleRepository.findByName("CUSTOMER")
-                    .orElseThrow(() -> new ResourceNotFoundException("Role CUSTOMER không tồn tại trên hệ thống."));
-
-            String fullName = socialUserInfo.getName();
-            if (fullName == null || fullName.isBlank()) {
-                fullName = normalizedEmail.split("@")[0];
-            }
-
-            user = User.builder()
-                    .fullName(fullName.trim())
-                    .email(normalizedEmail)
-                    .passwordHash(passwordEncoder.encode(UUID.randomUUID().toString()))
-                    .isActive(true)
-                    .isEmailVerified(true)
-                    .role(customerRole)
-                    .authProvider(request.getProvider())
-                    .providerId(socialUserInfo.getProviderId())
-                    .avatarUrl(socialUserInfo.getAvatarUrl())
-                    .build();
-
-            userRepository.save(user);
+            return user;
         }
 
-        String accessToken = tokenProvider.generateToken(user.getEmail(), user.getId(), user.getRole().getName());
-        String refreshToken = tokenProvider.generateRefreshToken(user.getEmail(), user.getId(), user.getRole().getName());
+        Role customerRole = roleRepository.findByName("CUSTOMER")
+                .orElseThrow(() -> new ResourceNotFoundException("Role CUSTOMER không tồn tại trên hệ thống."));
 
-        return AuthResponse.builder()
-                .accessToken(accessToken)
-                .refreshToken(refreshToken)
-                .tokenType("Bearer")
-                .expiresIn(tokenProvider.getJwtExpirationMs())
-                .user(mapToUserResponse(user))
+        String fullName = socialUserInfo.getName();
+        if (fullName == null || fullName.isBlank()) {
+            fullName = normalizedEmail.split("@")[0];
+        }
+
+        user = User.builder()
+                .fullName(fullName.trim())
+                .email(normalizedEmail)
+                .passwordHash(passwordEncoder.encode(UUID.randomUUID().toString()))
+                .isActive(true)
+                .isEmailVerified(true)
+                .role(customerRole)
+                .authProvider(provider)
+                .providerId(socialUserInfo.getProviderId())
+                .avatarUrl(socialUserInfo.getAvatarUrl())
                 .build();
+
+        try {
+            return userRepository.save(user);
+        } catch (DataIntegrityViolationException ex) {
+            log.warn("Phát hiện lưu user mạng xã hội đồng thời cho email {}. Đang truy vấn lại thông tin user đã tạo.", normalizedEmail);
+            return userRepository.findByEmail(normalizedEmail)
+                    .orElseThrow(() -> ex);
+        }
     }
 
     private String generateOtpCode() {

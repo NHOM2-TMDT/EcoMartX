@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
-import { LogIn, Lock, Mail, Eye, EyeOff, RefreshCw, Leaf } from 'lucide-react';
+import { useNavigate, Link, useSearchParams } from 'react-router-dom';
+import { LogIn, Lock, Mail, Eye, EyeOff, RefreshCw, Leaf, AlertCircle } from 'lucide-react';
 import { authApi } from '../services/authApi';
 import { useAuth } from '../providers/AuthProvider';
 import { useToast } from '../context/ToastContext';
@@ -16,10 +16,18 @@ export const LoginPage: React.FC = () => {
   const [isSocialSubmitting, setIsSocialSubmitting] = useState<boolean>(false);
   const [showOtpModal, setShowOtpModal] = useState<boolean>(false);
   const [socialConfig, setSocialConfig] = useState<{ googleClientId?: string; facebookAppId?: string }>({});
+  const [isPopupCallback, setIsPopupCallback] = useState<boolean>(() => {
+    return !!(window.opener && window.location.hash && (window.location.hash.includes('id_token=') || window.location.hash.includes('access_token=')));
+  });
+
+  const processedTokenRef = React.useRef<string | null>(null);
+  const isSocialSubmittingRef = React.useRef<boolean>(false);
 
   const { login } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const isAccountLocked = searchParams.get('reason') === 'locked';
 
   // Tự động nạp cấu hình Social Client IDs từ Backend
   React.useEffect(() => {
@@ -34,10 +42,16 @@ export const LoginPage: React.FC = () => {
       });
   }, []);
 
-  // Xử lý gửi token lên Backend để xác thực đăng nhập
+  // Xử lý gửi token lên Backend để xác thực đăng nhập (có guard chống duplicate request)
   const handleProcessSocialLogin = async (provider: 'GOOGLE' | 'FACEBOOK', token: string): Promise<void> => {
+    if (!token || isSocialSubmittingRef.current || processedTokenRef.current === token) {
+      return;
+    }
+    processedTokenRef.current = token;
+    isSocialSubmittingRef.current = true;
+    setIsSocialSubmitting(true);
+
     try {
-      setIsSocialSubmitting(true);
       const apiRes = await authApi.socialLogin({
         provider,
         token,
@@ -45,11 +59,18 @@ export const LoginPage: React.FC = () => {
       const authData = apiRes.data;
       login(authData);
       showToast(`Chào mừng trở lại, ${authData.user.fullName}!`, 'success');
-      navigate(authData.user.role === 'ADMIN' ? '/admin' : '/');
+      if (authData.user.role === 'ADMIN') {
+        navigate('/admin/users');
+      } else if (authData.user.role === 'MANAGER') {
+        navigate('/manager');
+      } else {
+        navigate('/');
+      }
     } catch (err: unknown) {
       const customError = err as CustomAxiosError;
       showToast(customError.response?.data?.message || `Đăng nhập ${provider} thất bại.`, 'error');
     } finally {
+      isSocialSubmittingRef.current = false;
       setIsSocialSubmitting(false);
     }
   };
@@ -58,30 +79,41 @@ export const LoginPage: React.FC = () => {
   React.useEffect(() => {
     const hash = window.location.hash;
     if (hash) {
+      // Xóa ngay lập tức token khỏi URL để tránh việc re-render hoặc reload kích hoạt lại
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+
       const params = new URLSearchParams(hash.substring(1));
       const googleIdToken = params.get('id_token');
       const fbAccessToken = params.get('access_token');
 
       if (googleIdToken) {
         if (window.opener) {
-          window.opener.postMessage(
-            { type: 'GOOGLE_AUTH_SUCCESS', token: googleIdToken },
-            window.location.origin
-          );
+          setIsPopupCallback(true);
+          try {
+            window.opener.postMessage(
+              { type: 'GOOGLE_AUTH_SUCCESS', token: googleIdToken },
+              window.location.origin
+            );
+          } catch (e) {
+            console.error('Error posting GOOGLE_AUTH_SUCCESS to opener:', e);
+          }
           window.close();
         } else {
-          window.history.replaceState(null, '', window.location.pathname);
           handleProcessSocialLogin('GOOGLE', googleIdToken);
         }
       } else if (fbAccessToken) {
         if (window.opener) {
-          window.opener.postMessage(
-            { type: 'FACEBOOK_AUTH_SUCCESS', token: fbAccessToken },
-            window.location.origin
-          );
+          setIsPopupCallback(true);
+          try {
+            window.opener.postMessage(
+              { type: 'FACEBOOK_AUTH_SUCCESS', token: fbAccessToken },
+              window.location.origin
+            );
+          } catch (e) {
+            console.error('Error posting FACEBOOK_AUTH_SUCCESS to opener:', e);
+          }
           window.close();
         } else {
-          window.history.replaceState(null, '', window.location.pathname);
           handleProcessSocialLogin('FACEBOOK', fbAccessToken);
         }
       }
@@ -93,10 +125,14 @@ export const LoginPage: React.FC = () => {
     const handleMessage = (event: MessageEvent) => {
       if (event.origin !== window.location.origin) return;
       if (event.data?.type === 'GOOGLE_AUTH_SUCCESS' && event.data.token) {
-        handleProcessSocialLogin('GOOGLE', event.data.token);
+        if (processedTokenRef.current !== event.data.token) {
+          handleProcessSocialLogin('GOOGLE', event.data.token);
+        }
       }
       if (event.data?.type === 'FACEBOOK_AUTH_SUCCESS' && event.data.token) {
-        handleProcessSocialLogin('FACEBOOK', event.data.token);
+        if (processedTokenRef.current !== event.data.token) {
+          handleProcessSocialLogin('FACEBOOK', event.data.token);
+        }
       }
     };
     window.addEventListener('message', handleMessage);
@@ -190,7 +226,9 @@ export const LoginPage: React.FC = () => {
       showToast(`Chào mừng trở lại, ${authData.user.fullName}!`, 'success');
 
       if (authData.user.role === 'ADMIN') {
-        navigate('/admin');
+        navigate('/admin/users');
+      } else if (authData.user.role === 'MANAGER') {
+        navigate('/manager');
       } else {
         navigate('/');
       }
@@ -198,6 +236,16 @@ export const LoginPage: React.FC = () => {
       const customError = error as CustomAxiosError;
       const message = customError.response?.data?.message || '';
       const errorCode = customError.response?.data?.errorCode;
+
+      // Xử lý trường hợp tài khoản bị khóa
+      if (
+        message.toLowerCase().includes('bị khóa') ||
+        errorCode === 'ACCOUNT_LOCKED' ||
+        customError.response?.status === 403
+      ) {
+        showToast(message || 'Tài khoản của bạn đã bị khóa.', 'error');
+        return;
+      }
 
       // Xử lý trường hợp tài khoản chưa được xác thực OTP
       if (
@@ -220,11 +268,23 @@ export const LoginPage: React.FC = () => {
     setShowOtpModal(false);
     login(authData);
     if (authData.user.role === 'ADMIN') {
-      navigate('/admin');
+      navigate('/admin/users');
+    } else if (authData.user.role === 'MANAGER') {
+      navigate('/manager');
     } else {
       navigate('/');
     }
   };
+
+  if (isPopupCallback) {
+    return (
+      <div className="min-h-[60vh] flex flex-col items-center justify-center p-6 text-center">
+        <div className="w-12 h-12 border-4 border-primary-600 border-t-transparent rounded-full animate-spin mb-4" />
+        <h2 className="text-lg font-bold text-slate-800 mb-1">Đang hoàn tất đăng nhập...</h2>
+        <p className="text-sm text-slate-500">Cửa sổ này sẽ tự động đóng sau giây lát.</p>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-[80vh] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
@@ -241,6 +301,19 @@ export const LoginPage: React.FC = () => {
             Đăng nhập để mua sắm các sản phẩm xanh & bền vững
           </p>
         </div>
+
+        {/* Cảnh báo tài khoản bị khóa */}
+        {isAccountLocked && (
+          <div className="flex items-start gap-3 p-4 bg-rose-50 border border-rose-200 rounded-2xl text-rose-700 text-xs font-medium">
+            <AlertCircle className="w-5 h-5 flex-shrink-0 text-rose-600 mt-0.5" />
+            <div>
+              <p className="font-bold text-rose-800 text-sm">Tài khoản đã bị khóa</p>
+              <p className="text-rose-600 mt-1 leading-relaxed">
+                Tài khoản của bạn đã bị quản trị viên khóa để đảm bảo an toàn. Phiên đăng nhập đã kết thúc và mọi quyền đặt hàng, thanh toán đã tạm dừng. Vui lòng liên hệ bộ phận hỗ trợ nếu bạn cần giải đáp.
+              </p>
+            </div>
+          </div>
+        )}
 
         {/* Form Đăng nhập */}
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -360,7 +433,7 @@ export const LoginPage: React.FC = () => {
             className="w-full py-2.5 px-4 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 shadow-sm hover:shadow transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
           >
             <svg className="w-4 h-4" fill="#1877F2" viewBox="0 0 24 24">
-              <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
+              <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47 h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-0.532 3.47 h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
             </svg>
             <span>Facebook</span>
           </button>

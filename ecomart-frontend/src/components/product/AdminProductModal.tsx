@@ -201,9 +201,11 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
     if (formData.sellingPrice === undefined || formData.sellingPrice < 0) {
       newErrors.sellingPrice = 'Giá bán phải lớn hơn hoặc bằng 0';
     }
-
-    if (formData.originalPrice && formData.originalPrice < 0) {
-      newErrors.originalPrice = 'Giá gốc phải lớn hơn hoặc bằng 0';
+    
+    if (formData.originalPrice && formData.sellingPrice && formData.originalPrice > 0) {
+      if (formData.originalPrice < formData.sellingPrice) {
+      newErrors.originalPrice = 'Giá gốc niêm yết (nếu có) phải lớn hơn hoặc bằng giá bán';
+      }
     }
 
     if (formData.quantityInStock === undefined || formData.quantityInStock < 0) {
@@ -237,6 +239,7 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
 
     const payload: ProductPayload = {
       ...formData,
+      originalPrice: formData.originalPrice && formData.originalPrice > 0 ? formData.originalPrice : undefined,
       images: validImages,
     };
 
@@ -419,7 +422,7 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
                 onChange={(e) =>
                   setFormData((prev) => ({
                     ...prev,
-                    originalPrice: parseFloat(e.target.value) || 0,
+                    originalPrice: val === '' ? undefined : (parseFloat(val) || 0),
                   }))
                 }
                 disabled={isSubmitting}
@@ -619,7 +622,7 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors disabled:opacity-50"
+              className="px-5 py-2.5 text-sm font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200/80 rounded-xl transition-all shadow-2xs hover:shadow-xs active:scale-[0.98] disabled:opacity-50 cursor-pointer"
             >
               Hủy
             </button>

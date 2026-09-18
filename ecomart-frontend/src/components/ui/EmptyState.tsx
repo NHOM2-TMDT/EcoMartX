@@ -1,54 +1,38 @@
 import React from 'react';
-import { LucideIcon, Package } from 'lucide-react';
+import { LucideIcon } from 'lucide-react';
 
 export interface EmptyStateProps {
-  icon?: LucideIcon;
+  icon?: LucideIcon | React.ComponentType<{ className?: string }>;
   title: string;
   description?: string;
+  variant?: 'primary' | 'secondary' | string;
   action?: React.ReactNode;
-  variant?: 'default' | 'autumn' | 'primary';
   className?: string;
 }
 
 export const EmptyState: React.FC<EmptyStateProps> = ({
-  icon: Icon = Package,
+  icon: Icon,
   title,
   description,
   action,
-  variant = 'default',
   className = '',
 }) => {
-  const variantStyles = {
-    default:
-      'bg-surface border-2 border-dashed border-border text-softdark',
-    primary:
-      'bg-gradient-to-b from-primary-50/90 via-surface-soft to-surface border-2 border-dashed border-primary-300 text-softdark',
-    autumn:
-      'bg-gradient-to-b from-autumn-50/80 via-surface-warm to-surface border-2 border-dashed border-autumn-400/90 text-softdark',
-  };
-
-  const iconStyles = {
-    default: 'bg-primary-100/70 text-primary-700 border-primary-200/80',
-    primary: 'bg-primary-100 text-primary-800 border-primary-300/80',
-    autumn: 'bg-autumn-100 text-autumn-900 border-autumn-300/90',
-  };
-
   return (
-    <div
-      className={`p-12 sm:p-14 text-center rounded-[2rem] space-y-4 shadow-sm relative overflow-hidden ${variantStyles[variant]} ${className}`}
-    >
-      <div
-        className={`w-16 h-16 mx-auto rounded-2xl flex items-center justify-center border shadow-xs ${iconStyles[variant]}`}
-      >
-        <Icon className="w-8 h-8 stroke-[1.75]" />
-      </div>
-      <div className="space-y-1.5 max-w-md mx-auto">
-        <h4 className="font-extrabold text-base sm:text-lg text-primary-950">{title}</h4>
+    <div className={`p-8 sm:p-12 text-center bg-surface border border-border rounded-3xl space-y-4 max-w-xl mx-auto shadow-xs ${className}`}>
+      {Icon && (
+        <div className="w-16 h-16 mx-auto rounded-2xl bg-primary-100/70 text-primary-700 flex items-center justify-center">
+          <Icon className="w-8 h-8 stroke-[1.75]" />
+        </div>
+      )}
+      <div className="space-y-1.5">
+        <h3 className="text-base sm:text-lg font-bold text-softdark">{title}</h3>
         {description && (
-          <p className="text-xs text-softdark-muted leading-relaxed">{description}</p>
+          <p className="text-xs sm:text-sm text-softdark-muted leading-relaxed max-w-md mx-auto">
+            {description}
+          </p>
         )}
       </div>
-      {action && <div className="pt-1">{action}</div>}
+      {action && <div className="pt-2 flex justify-center">{action}</div>}
     </div>
   );
 };

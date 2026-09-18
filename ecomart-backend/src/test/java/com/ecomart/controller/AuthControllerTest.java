@@ -38,6 +38,9 @@ class AuthControllerTest {
     private AuthService authService;
 
     @MockBean
+    private com.ecomart.service.SocialAuthService socialAuthService;
+
+    @MockBean
     private JwtTokenProvider jwtTokenProvider;
 
     @MockBean

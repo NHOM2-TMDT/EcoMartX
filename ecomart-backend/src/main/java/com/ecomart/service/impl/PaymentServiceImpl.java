@@ -136,6 +136,10 @@ public class PaymentServiceImpl implements PaymentService {
             return new VNPayIpnResponse("02", "Order already confirmed");
         }
 
+        if (order.getUser() != null && !order.getUser().isActive()) {
+            return new VNPayIpnResponse("99", "User Account Locked");
+        }
+
         // 6. Update status based on vnp_ResponseCode
         String responseCode = vnpParams.get("vnp_ResponseCode");
         String transactionNo = vnpParams.get("vnp_TransactionNo");
@@ -313,7 +317,13 @@ public class PaymentServiceImpl implements PaymentService {
             }
         }
 
-        // 11. Update states
+        // 11. Validate Order Owner Active
+        if (!order.getUser().isActive()) {
+            log.warn("SePay Webhook: Nhận thanh toán cho đơn hàng {} nhưng tài khoản đặt hàng đã bị khóa.", orderCode);
+            throw new com.ecomart.exception.ForbiddenException("Tài khoản đặt đơn hàng này đã bị khóa.");
+        }
+
+        // 12. Update states
         order.setPaymentStatus(PaymentStatus.PAID);
         order.setPaidAt(LocalDateTime.now());
 
@@ -342,6 +352,14 @@ public class PaymentServiceImpl implements PaymentService {
 
         if (order.getPaymentStatus() == PaymentStatus.PAID) {
             return;
+        }
+
+        if (!order.getUser().isActive()) {
+            throw new com.ecomart.exception.ForbiddenException("Tài khoản sở hữu đơn hàng đã bị khóa. Không thể thực hiện thanh toán.");
+        }
+
+        if (order.getStatus() == com.ecomart.entity.enums.OrderStatus.CANCELLED) {
+            throw new com.ecomart.exception.ConflictException("Đơn hàng đã bị hủy, không thể thực hiện thanh toán.");
         }
 
         order.setPaymentStatus(PaymentStatus.PAID);

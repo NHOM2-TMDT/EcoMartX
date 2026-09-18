@@ -1,6 +1,6 @@
 # 🌿 EcoMart — Nền tảng Thương mại Điện tử Xanh & Tiêu dùng Bền vững
 
-**EcoMart** là hệ thống sàn thương mại điện tử B2C chuyên kinh doanh các dòng sản phẩm thân thiện với môi trường, hỗ trợ người tiêu dùng tiếp cận lối sống xanh bền vững thông qua đánh giá chỉ số sinh thái (**Eco-Score 1-5 sao**), chứng nhận nhãn xanh, giỏ hàng trực tuyến, thanh toán đa phương thức (**COD**, **VNPay Sandbox**, **SePay VietQR Napas 247**), và xác thực bảo mật OTP qua **Resend Email API**.
+**EcoMart** là hệ thống sàn thương mại điện tử B2C chuyên kinh doanh các dòng sản phẩm thân thiện với môi trường, hỗ trợ người tiêu dùng tiếp cận lối sống xanh bền vững thông qua đánh giá chỉ số sinh thái (**Eco-Score 1-5 sao**), chứng nhận nhãn xanh, giỏ hàng trực tuyến, thanh toán đa phương thức (**COD**, **VNPay Sandbox**, **SePay VietQR Napas 247**), và xác thực bảo mật OTP qua **Gmail SMTP**.
 
 ---
 
@@ -86,7 +86,7 @@ EcoMart/
 | **Database**         | PostgreSQL 15 (mặc định docker-compose, port 5432)                                        |
 | **Frontend**         | React 18, Vite, TypeScript, TailwindCSS, React Router v6, Axios                           |
 | **State Management** | React Context API (`AuthContext`, `CartContext`, `ToastContext`)                          |
-| **Email**            | Resend API (OTP xác thực email & đặt lại mật khẩu)                                        |
+| **Email**            | Gmail SMTP (OTP xác thực email & đặt lại mật khẩu; dev fallback ghi OTP vào log)          |
 | **Thanh toán**       | COD, VNPay Sandbox (HMAC-SHA512 IPN), SePay VietQR Napas 247 (Webhook)                    |
 | **Container**        | Docker Compose (postgres + backend + frontend/nginx)                                      |
 
@@ -109,8 +109,8 @@ Hệ thống được thiết kế và phân định rạch ròi giữa các vai
 * **Phân tích Kinh doanh:** Theo dõi 12 báo cáo chuyên sâu (Doanh thu theo thời gian, Top sản phẩm bán chạy, Tỷ trọng danh mục/thương hiệu, Cơ cấu thanh toán, Khách hàng VIP, và Tác động sinh thái Eco-Impact).
 
 ### 3. 👨‍💻 Quản trị viên Hệ thống & Bảo mật (Admin)
-* **Quản trị Tài khoản & Phân quyền:** Quản lý danh sách người dùng toàn sàn; bổ nhiệm và cấp/thu hồi quyền `MANAGER` cho nhân sự; khóa/mở khóa tài khoản khi phát hiện gian lận hoặc vi phạm an ninh.
-* **Quản trị Cấu hình Kỹ thuật & Bảo mật (Secrets):** Thiết lập và quản lý các thông số kết nối bảo mật nhạy cảm: Cổng thanh toán **VNPay Sandbox** (TmnCode, HashSecret), Cổng chuyển khoản **SePay VietQR** (API Token, Webhook Secret), Dịch vụ gửi Email OTP **Resend API Key**, và OAuth2 Social Login (Google Client ID, Facebook App ID).
+* **Quản trị Tài khoản:** Quản lý danh sách người dùng và khóa/mở khóa tài khoản khi phát hiện vi phạm. Source hiện chưa cung cấp API cấp/thu hồi quyền `MANAGER`.
+* **Cấu hình cửa hàng:** Cập nhật Hotline, Email CSKH, địa chỉ và Google Maps. Secrets cổng thanh toán, SMTP và OAuth được cấu hình bằng biến môi trường, không quản lý trong UI/API.
 * **Giám sát Nền tảng:** Giám sát trạng thái hoạt động (Healthcheck) của các dịch vụ, quản lý sao lưu dữ liệu (Database Backup) và bảo trì an toàn thông tin hệ thống.
 
 ---

@@ -157,7 +157,7 @@ const ContactDetailModal: React.FC<DetailModalProps> = ({
             Đóng
           </button>
 
-          {message.status === 'PENDING' && (
+          {message.status === 'NEW' && (
             <button
               type="button"
               onClick={() => {
@@ -344,7 +344,7 @@ export const AdminSettingsPage: React.FC = () => {
 
   // KPI calculations for messages
   const kpiStats = useMemo(() => {
-    const pendingCount = messages.filter((m) => m.status === 'PENDING').length;
+    const pendingCount = messages.filter((m) => m.status === 'NEW').length;
     const resolvedCount = messages.filter((m) => m.status === 'RESOLVED').length;
     return {
       total: totalElements || messages.length,
@@ -631,7 +631,7 @@ export const AdminSettingsPage: React.FC = () => {
             <div className="flex gap-1.5 p-1 bg-slate-100 rounded-2xl self-stretch sm:self-auto">
               {[
                 { id: 'ALL', label: 'Tất cả' },
-                { id: 'PENDING', label: 'Chờ xử lý' },
+                { id: 'NEW', label: 'Chờ xử lý' },
                 { id: 'RESOLVED', label: 'Đã xử lý' },
               ].map((tab) => (
                 <button

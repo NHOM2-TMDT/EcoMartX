@@ -37,20 +37,17 @@ export const ProfilePage: React.FC = () => {
   const isCustomer = user?.role === 'CUSTOMER';
   const [activeTab, setActiveTab] = useState<'info' | 'address' | 'password' | 'reviews'>('info');
 
-  // State Tab Thông Tin
   const [profileForm, setProfileForm] = useState({
     fullName: user?.fullName || '',
     phoneNumber: user?.phoneNumber || '',
   });
   const [isSavingProfile, setIsSavingProfile] = useState<boolean>(false);
 
-  // State Tab Địa Chỉ
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [isLoadingAddresses, setIsLoadingAddresses] = useState<boolean>(false);
   const [isAddressModalOpen, setIsAddressModalOpen] = useState<boolean>(false);
   const [addressToEdit, setAddressToEdit] = useState<Address | null>(null);
 
-  // State Tab Đổi Mật Khẩu
   const [passwordForm, setPasswordForm] = useState({
     currentPassword: '',
     newPassword: '',
@@ -66,14 +63,12 @@ export const ProfilePage: React.FC = () => {
   const [showConfirmPassword, setShowConfirmPassword] = useState<boolean>(false);
   const [isChangingPassword, setIsChangingPassword] = useState<boolean>(false);
 
-  // State Tab Đánh Giá
   const [myReviews, setMyReviews] = useState<Review[]>([]);
   const [isLoadingReviews, setIsLoadingReviews] = useState<boolean>(false);
   const [reviewPage, setReviewPage] = useState<number>(1);
   const [reviewTotalPages, setReviewTotalPages] = useState<number>(1);
   const [reviewToEdit, setReviewToEdit] = useState<Review | null>(null);
 
-  // Load danh sách đánh giá của tôi
   const fetchMyReviews = (page: number = 1) => {
     setIsLoadingReviews(true);
     reviewApi
@@ -100,7 +95,6 @@ export const ProfilePage: React.FC = () => {
     }
   }, [activeTab, reviewPage]);
 
-  // Đồng bộ thông tin profile khi user thay đổi
   useEffect(() => {
     if (user) {
       setProfileForm({
@@ -110,7 +104,6 @@ export const ProfilePage: React.FC = () => {
     }
   }, [user]);
 
-  // Load danh sách địa chỉ với AbortController chống Memory Leak
   useEffect(() => {
     if (activeTab !== 'address') {
       return;
@@ -142,7 +135,6 @@ export const ProfilePage: React.FC = () => {
     };
   }, [activeTab, showToast]);
 
-  // Xử lý lưu thông tin cá nhân
   const handleSaveProfile = async (e: React.FormEvent<HTMLFormElement>): Promise<void> => {
     e.preventDefault();
 
@@ -165,7 +157,6 @@ export const ProfilePage: React.FC = () => {
         phoneNumber: profileForm.phoneNumber.trim() || undefined,
       });
 
-      // BẮT BUỘC: Cập nhật User vào Auth State để Header thay đổi tức thì
       updateUser(response.data);
       showToast('Cập nhật thông tin cá nhân thành công!', 'success');
     } catch (error: unknown) {
@@ -179,7 +170,6 @@ export const ProfilePage: React.FC = () => {
     }
   };
 
-  // Xử lý sau khi Thêm / Sửa địa chỉ (Optimistic Update cho isDefault)
   const handleAddressSaved = (savedAddress: Address): void => {
     setAddresses((prevAddresses) => {
       let updatedList = [...prevAddresses];
@@ -191,7 +181,6 @@ export const ProfilePage: React.FC = () => {
         updatedList.unshift(savedAddress);
       }
 
-      // OPTIMISTIC UPDATE: Nếu địa chỉ vừa lưu là Mặc định -> Chuyển tất cả địa chỉ khác thành false
       if (savedAddress.isDefault) {
         updatedList = updatedList.map((item) => ({
           ...item,
@@ -203,7 +192,6 @@ export const ProfilePage: React.FC = () => {
     });
   };
 
-  // Xử lý Xóa địa chỉ
   const handleDeleteAddress = async (addressId: number): Promise<void> => {
     try {
       await addressApi.deleteAddress(addressId);
@@ -215,9 +203,7 @@ export const ProfilePage: React.FC = () => {
     }
   };
 
-  // Xử lý Đặt làm mặc định
   const handleSetDefaultAddress = async (address: Address): Promise<void> => {
-    // Optimistic Update giao diện trước
     setAddresses((prev) =>
       prev.map((item) => ({
         ...item,
@@ -239,12 +225,10 @@ export const ProfilePage: React.FC = () => {
     } catch (error: unknown) {
       const customError = error as CustomAxiosError;
       showToast(customError.response?.data?.message || 'Không thể đặt mặc định.', 'error');
-      // Rollback nếu lỗi bằng cách load lại danh sách
       addressApi.getAddresses().then((res) => setAddresses(res.data));
     }
   };
 
-  // Xử lý Đổi Mật Khẩu
   const handleChangePassword = async (e: React.FormEvent<HTMLFormElement>): Promise<void> => {
     e.preventDefault();
 
@@ -298,74 +282,74 @@ export const ProfilePage: React.FC = () => {
   };
 
   return (
-    <div className="max-w-5xl mx-auto py-8 px-4 sm:px-6 lg:px-8 space-y-6">
+    <div className="max-w-4xl mx-auto py-5 px-4 sm:px-6 lg:px-8 space-y-4">
       {/* Tiêu đề & Giới thiệu */}
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-gray-100 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <div className="w-16 h-16 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-black text-2xl shadow-inner">
+      <div className="bg-white rounded-2xl p-4 sm:p-5 border border-gray-100 shadow-sm">
+        <div className="flex items-start gap-3">
+          <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-black text-lg shadow-inner flex-shrink-0">
             {user?.fullName?.charAt(0)?.toUpperCase() || 'U'}
           </div>
-          <div>
-            <h1 className="text-2xl font-black text-slate-900 tracking-tight">
-              {user?.fullName || 'Tài Khoản Khách Hàng'}
-            </h1>
-            <p className="text-xs text-slate-500 flex items-center gap-2 mt-1">
-              <span>{user?.email}</span>
-              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">
-                <ShieldCheck className="w-3.5 h-3.5" />
+          <div className="min-w-0 flex-1 pt-0.5">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h1 className="text-base font-black text-slate-900 tracking-tight leading-tight truncate">
+                {user?.fullName || 'Tài Khoản Khách Hàng'}
+              </h1>
+              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded whitespace-nowrap flex-shrink-0">
+                <ShieldCheck className="w-3 h-3" />
                 Đã xác thực
               </span>
-            </p>
+            </div>
+            <p className="text-xs text-slate-500 truncate mt-0.5">{user?.email}</p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2 mt-3.5">
           {isCustomer && (
             <Link
               to="/orders"
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-2xl shadow-sm hover:shadow-md transition-all"
+              className="inline-flex items-center gap-1.5 px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold rounded-lg shadow-sm hover:shadow-md transition-all"
             >
-              <Package className="w-4 h-4" />
+              <Package className="w-3.5 h-3.5" />
               <span>Lịch Sử Đơn Hàng</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <ArrowRight className="w-3 h-3" />
             </Link>
           )}
 
-          <div className="flex items-center gap-2 text-xs text-slate-400 bg-slate-50 px-3.5 py-2 rounded-xl border border-gray-100">
-            <Calendar className="w-4 h-4 text-emerald-600" />
+          <div className="flex items-center gap-1.5 text-[11px] text-slate-500 bg-slate-50 px-2.5 py-2 rounded-lg border border-gray-100">
+            <Calendar className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
             <span>Tham gia EcoMart từ 2026</span>
           </div>
         </div>
       </div>
 
-      {/* Navigation Tabs (Màu chủ đạo Emerald) */}
-      <div className="flex items-center justify-center gap-2 sm:gap-4 border-b border-gray-200 overflow-x-auto">
+      {/* Navigation Tabs - dạng pill segmented control, gọn nhỏ */}
+      <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl overflow-x-auto">
         <button
           type="button"
           onClick={() => setActiveTab('info')}
-          className={`flex items-center gap-2 px-5 py-3 text-sm font-bold border-b-2 transition-all duration-200 flex-shrink-0 ${
+          className={`flex items-center justify-center gap-1 px-2.5 sm:px-4 py-2 text-[11px] sm:text-xs font-bold rounded-lg transition-all duration-200 flex-1 sm:flex-none whitespace-nowrap ${
             activeTab === 'info'
-              ? 'border-emerald-600 text-emerald-600 bg-emerald-50/50 rounded-t-xl'
-              : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-gray-300'
+              ? 'bg-white text-emerald-600 shadow-sm'
+              : 'text-slate-500 hover:text-slate-700'
           }`}
         >
-          <UserIcon className="w-4 h-4" />
-          <span>Thông Tin Cá Nhân</span>
+          <UserIcon className="w-3.5 h-3.5 flex-shrink-0" />
+          <span>Thông Tin</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab('address')}
-          className={`flex items-center gap-2 px-5 py-3 text-sm font-bold border-b-2 transition-all duration-200 flex-shrink-0 ${
+          className={`flex items-center justify-center gap-1 px-2.5 sm:px-4 py-2 text-[11px] sm:text-xs font-bold rounded-lg transition-all duration-200 flex-1 sm:flex-none whitespace-nowrap ${
             activeTab === 'address'
-              ? 'border-emerald-600 text-emerald-600 bg-emerald-50/50 rounded-t-xl'
-              : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-gray-300'
+              ? 'bg-white text-emerald-600 shadow-sm'
+              : 'text-slate-500 hover:text-slate-700'
           }`}
         >
-          <MapPin className="w-4 h-4" />
-          <span>Sổ Địa Chỉ</span>
+          <MapPin className="w-3.5 h-3.5 flex-shrink-0" />
+          <span>Địa Chỉ</span>
           {addresses.length > 0 && (
-            <span className="ml-1 px-2 py-0.5 text-xs bg-emerald-100 text-emerald-800 rounded-full">
+            <span className="px-1 py-0.5 text-[9px] bg-emerald-100 text-emerald-800 rounded-full font-extrabold leading-none">
               {addresses.length}
             </span>
           )}
@@ -374,59 +358,58 @@ export const ProfilePage: React.FC = () => {
         <button
           type="button"
           onClick={() => setActiveTab('password')}
-          className={`flex items-center gap-2 px-5 py-3 text-sm font-bold border-b-2 transition-all duration-200 flex-shrink-0 ${
+          className={`flex items-center justify-center gap-1 px-2.5 sm:px-4 py-2 text-[11px] sm:text-xs font-bold rounded-lg transition-all duration-200 flex-1 sm:flex-none whitespace-nowrap ${
             activeTab === 'password'
-              ? 'border-emerald-600 text-emerald-600 bg-emerald-50/50 rounded-t-xl'
-              : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-gray-300'
+              ? 'bg-white text-emerald-600 shadow-sm'
+              : 'text-slate-500 hover:text-slate-700'
           }`}
         >
-          <Lock className="w-4 h-4" />
-          <span>Đổi Mật Khẩu</span>
+          <Lock className="w-3.5 h-3.5 flex-shrink-0" />
+          <span>Mật Khẩu</span>
         </button>
 
         {isCustomer && (
-        <button
-          type="button"
-          onClick={() => setActiveTab('reviews')}
-          className={`flex items-center gap-2 px-5 py-3 text-sm font-bold border-b-2 transition-all duration-200 flex-shrink-0 ${
-            activeTab === 'reviews'
-              ? 'border-emerald-600 text-emerald-600 bg-emerald-50/50 rounded-t-xl'
-              : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-gray-300'
-          }`}
-        >
-          <Star className="w-4 h-4" />
-          <span>Đánh Giá Của Tôi</span>
-          {myReviews.length > 0 && (
-            <span className="ml-1 px-2 py-0.5 text-xs bg-amber-100 text-amber-800 rounded-full font-extrabold">
-              {myReviews.length}
-            </span>
-          )}
-        </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('reviews')}
+            className={`flex items-center justify-center gap-1 px-2.5 sm:px-4 py-2 text-[11px] sm:text-xs font-bold rounded-lg transition-all duration-200 flex-1 sm:flex-none whitespace-nowrap ${
+              activeTab === 'reviews'
+                ? 'bg-white text-emerald-600 shadow-sm'
+                : 'text-slate-500 hover:text-slate-700'
+            }`}
+          >
+            <Star className="w-3.5 h-3.5 flex-shrink-0" />
+            <span>Đánh Giá</span>
+            {myReviews.length > 0 && (
+              <span className="px-1 py-0.5 text-[9px] bg-amber-100 text-amber-800 rounded-full font-extrabold leading-none">
+                {myReviews.length}
+              </span>
+            )}
+          </button>
         )}
       </div>
 
       {/* Nội dung Tab */}
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-gray-100 shadow-sm">
-        {/* TAB 1: THÔNG TIN CÁ NHÂN */}
+      <div className="bg-white rounded-2xl p-4 sm:p-6 border border-gray-100 shadow-sm">
         {activeTab === 'info' && (
-          <form onSubmit={handleSaveProfile} className="max-w-xl mx-auto space-y-5">
+          <form onSubmit={handleSaveProfile} className="max-w-md mx-auto space-y-3.5">
             <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-700">Email (Không thể thay đổi)</label>
+              <label className="text-[11px] font-bold text-slate-700">Email (Không thể thay đổi)</label>
               <div className="relative">
-                <Mail className="w-4 h-4 absolute left-3.5 top-3.5 text-slate-400" />
+                <Mail className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
                   type="email"
                   value={user?.email || ''}
                   disabled
-                  className="w-full pl-10 pr-4 py-2.5 bg-slate-100 border border-gray-200 rounded-xl text-sm text-slate-500 cursor-not-allowed"
+                  className="w-full pl-8 pr-3 py-2 bg-slate-100 border border-gray-200 rounded-lg text-xs text-slate-500 cursor-not-allowed"
                 />
               </div>
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-700">Họ và Tên</label>
+              <label className="text-[11px] font-bold text-slate-700">Họ và Tên</label>
               <div className="relative">
-                <UserIcon className="w-4 h-4 absolute left-3.5 top-3.5 text-slate-400" />
+                <UserIcon className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
                   type="text"
                   required
@@ -434,22 +417,22 @@ export const ProfilePage: React.FC = () => {
                   value={profileForm.fullName}
                   onChange={(e) => setProfileForm((prev) => ({ ...prev, fullName: e.target.value }))}
                   disabled={isSavingProfile}
-                  className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition-all"
+                  className="w-full pl-8 pr-3 py-2 bg-slate-50 border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition-all"
                 />
               </div>
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-700">Số Điện Thoại</label>
+              <label className="text-[11px] font-bold text-slate-700">Số Điện Thoại</label>
               <div className="relative">
-                <Phone className="w-4 h-4 absolute left-3.5 top-3.5 text-slate-400" />
+                <Phone className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
                   type="tel"
                   placeholder="0912345678"
                   value={profileForm.phoneNumber}
                   onChange={(e) => setProfileForm((prev) => ({ ...prev, phoneNumber: e.target.value }))}
                   disabled={isSavingProfile}
-                  className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition-all"
+                  className="w-full pl-8 pr-3 py-2 bg-slate-50 border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition-all"
                 />
               </div>
             </div>
@@ -457,16 +440,16 @@ export const ProfilePage: React.FC = () => {
             <button
               type="submit"
               disabled={isSavingProfile}
-              className="px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-sm shadow-md hover:shadow-lg transition-all duration-200 disabled:opacity-50 flex items-center gap-2"
+              className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-xs shadow-md hover:shadow-lg transition-all duration-200 disabled:opacity-50 flex items-center gap-1.5"
             >
               {isSavingProfile ? (
                 <>
-                  <RefreshCw className="w-4 h-4 animate-spin" />
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
                   <span>Đang lưu...</span>
                 </>
               ) : (
                 <>
-                  <Save className="w-4 h-4" />
+                  <Save className="w-3.5 h-3.5" />
                   <span>Lưu Thay Đổi</span>
                 </>
               )}
@@ -474,13 +457,12 @@ export const ProfilePage: React.FC = () => {
           </form>
         )}
 
-        {/* TAB 2: SỔ ĐỊA CHỈ NHẬN HÀNG */}
         {activeTab === 'address' && (
-          <div className="space-y-6">
-            <div className="flex items-center justify-between">
+          <div className="space-y-5">
+            <div className="flex items-center justify-between gap-2">
               <div>
-                <h2 className="text-lg font-bold text-slate-900">Danh Sách Địa Chỉ Nhận Hàng</h2>
-                <p className="text-xs text-slate-500">Quản lý các địa chỉ giao hàng của bạn khi đặt mua tại EcoMart</p>
+                <h2 className="text-sm font-bold text-slate-900">Danh Sách Địa Chỉ Nhận Hàng</h2>
+                <p className="text-[11px] text-slate-500">Quản lý các địa chỉ giao hàng của bạn khi đặt mua tại EcoMart</p>
               </div>
 
               <button
@@ -489,35 +471,35 @@ export const ProfilePage: React.FC = () => {
                   setAddressToEdit(null);
                   setIsAddressModalOpen(true);
                 }}
-                className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-sm hover:shadow transition-all flex items-center gap-1.5"
+                className="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold rounded-lg shadow-sm hover:shadow transition-all flex items-center gap-1 flex-shrink-0"
               >
-                <Plus className="w-4 h-4" />
-                <span>Thêm Địa Chỉ Mới</span>
+                <Plus className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Thêm Địa Chỉ Mới</span>
               </button>
             </div>
 
             {isLoadingAddresses ? (
-              <div className="py-12 flex flex-col items-center justify-center gap-3 text-slate-400">
-                <RefreshCw className="w-6 h-6 animate-spin text-emerald-600" />
-                <span className="text-xs font-medium">Đang tải danh sách địa chỉ...</span>
+              <div className="py-10 flex flex-col items-center justify-center gap-2 text-slate-400">
+                <RefreshCw className="w-5 h-5 animate-spin text-emerald-600" />
+                <span className="text-[11px] font-medium">Đang tải danh sách địa chỉ...</span>
               </div>
             ) : addresses.length === 0 ? (
-              <div className="py-12 text-center bg-slate-50 border border-dashed border-gray-200 rounded-2xl p-6 space-y-3">
-                <MapPin className="w-10 h-10 text-slate-300 mx-auto" />
-                <p className="text-sm font-semibold text-slate-600">Bạn chưa có địa chỉ nhận hàng nào</p>
+              <div className="py-10 text-center bg-slate-50 border border-dashed border-gray-200 rounded-xl p-5 space-y-2.5">
+                <MapPin className="w-8 h-8 text-slate-300 mx-auto" />
+                <p className="text-xs font-semibold text-slate-600">Bạn chưa có địa chỉ nhận hàng nào</p>
                 <button
                   type="button"
                   onClick={() => {
                     setAddressToEdit(null);
                     setIsAddressModalOpen(true);
                   }}
-                  className="text-xs font-bold text-emerald-600 hover:underline"
+                  className="text-[11px] font-bold text-emerald-600 hover:underline"
                 >
                   + Thêm địa chỉ đầu tiên
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {addresses.map((address) => (
                   <AddressCard
                     key={address.id}
@@ -535,13 +517,12 @@ export const ProfilePage: React.FC = () => {
           </div>
         )}
 
-        {/* TAB 3: ĐỔI MẬT KHẨU */}
         {activeTab === 'password' && (
-          <form onSubmit={handleChangePassword} className="max-w-xl mx-auto space-y-5">
+          <form onSubmit={handleChangePassword} className="max-w-md mx-auto space-y-3.5">
             <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-700">Mật khẩu hiện tại</label>
+              <label className="text-[11px] font-bold text-slate-700">Mật khẩu hiện tại</label>
               <div className="relative">
-                <Lock className="w-4 h-4 absolute left-3.5 top-3.5 text-slate-400" />
+                <Lock className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
                   type={showCurrentPassword ? 'text' : 'password'}
                   required
@@ -554,26 +535,26 @@ export const ProfilePage: React.FC = () => {
                     }
                   }}
                   disabled={isChangingPassword}
-                  className="w-full pl-10 pr-10 py-2.5 bg-slate-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition-all"
+                  className="w-full pl-8 pr-9 py-2 bg-slate-50 border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition-all"
                 />
                 <button
                   type="button"
                   onClick={() => setShowCurrentPassword(!showCurrentPassword)}
-                  className="absolute right-3.5 top-3 text-slate-400 hover:text-slate-600 transition-colors"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
                   aria-label={showCurrentPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
                 >
-                  {showCurrentPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  {showCurrentPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                 </button>
               </div>
               {passwordErrors.currentPassword && (
-                <p className="text-xs text-rose-500 font-medium pl-1">{passwordErrors.currentPassword}</p>
+                <p className="text-[10px] text-rose-500 font-medium pl-1">{passwordErrors.currentPassword}</p>
               )}
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-700">Mật khẩu mới</label>
+              <label className="text-[11px] font-bold text-slate-700">Mật khẩu mới</label>
               <div className="relative">
-                <Lock className="w-4 h-4 absolute left-3.5 top-3.5 text-slate-400" />
+                <Lock className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
                   type={showNewPassword ? 'text' : 'password'}
                   required
@@ -586,26 +567,26 @@ export const ProfilePage: React.FC = () => {
                     }
                   }}
                   disabled={isChangingPassword}
-                  className="w-full pl-10 pr-10 py-2.5 bg-slate-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition-all"
+                  className="w-full pl-8 pr-9 py-2 bg-slate-50 border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition-all"
                 />
                 <button
                   type="button"
                   onClick={() => setShowNewPassword(!showNewPassword)}
-                  className="absolute right-3.5 top-3 text-slate-400 hover:text-slate-600 transition-colors"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
                   aria-label={showNewPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
                 >
-                  {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  {showNewPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                 </button>
               </div>
               {passwordErrors.newPassword && (
-                <p className="text-xs text-rose-500 font-medium pl-1">{passwordErrors.newPassword}</p>
+                <p className="text-[10px] text-rose-500 font-medium pl-1">{passwordErrors.newPassword}</p>
               )}
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-700">Xác nhận mật khẩu mới</label>
+              <label className="text-[11px] font-bold text-slate-700">Xác nhận mật khẩu mới</label>
               <div className="relative">
-                <Lock className="w-4 h-4 absolute left-3.5 top-3.5 text-slate-400" />
+                <Lock className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
                   type={showConfirmPassword ? 'text' : 'password'}
                   required
@@ -618,35 +599,35 @@ export const ProfilePage: React.FC = () => {
                     }
                   }}
                   disabled={isChangingPassword}
-                  className="w-full pl-10 pr-10 py-2.5 bg-slate-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition-all"
+                  className="w-full pl-8 pr-9 py-2 bg-slate-50 border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition-all"
                 />
                 <button
                   type="button"
                   onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  className="absolute right-3.5 top-3 text-slate-400 hover:text-slate-600 transition-colors"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
                   aria-label={showConfirmPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
                 >
-                  {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  {showConfirmPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                 </button>
               </div>
               {passwordErrors.confirmPassword && (
-                <p className="text-xs text-rose-500 font-medium pl-1">{passwordErrors.confirmPassword}</p>
+                <p className="text-[10px] text-rose-500 font-medium pl-1">{passwordErrors.confirmPassword}</p>
               )}
             </div>
 
             <button
               type="submit"
               disabled={isChangingPassword}
-              className="px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-sm shadow-md hover:shadow-lg transition-all duration-200 disabled:opacity-50 flex items-center gap-2"
+              className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-xs shadow-md hover:shadow-lg transition-all duration-200 disabled:opacity-50 flex items-center gap-1.5"
             >
               {isChangingPassword ? (
                 <>
-                  <RefreshCw className="w-4 h-4 animate-spin" />
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
                   <span>Đang xử lý...</span>
                 </>
               ) : (
                 <>
-                  <CheckCircle2 className="w-4 h-4" />
+                  <CheckCircle2 className="w-3.5 h-3.5" />
                   <span>Cập Nhật Mật Khẩu</span>
                 </>
               )}
@@ -654,69 +635,68 @@ export const ProfilePage: React.FC = () => {
           </form>
         )}
 
-        {/* TAB 4: ĐÁNH GIÁ CỦA TÔI */}
         {activeTab === 'reviews' && (
-          <div className="space-y-6">
-            <div className="flex items-center justify-between border-b pb-4 border-gray-100">
+          <div className="space-y-5">
+            <div className="flex items-center justify-between border-b pb-3 border-gray-100">
               <div>
-                <h3 className="text-base font-bold text-slate-900">
+                <h3 className="text-sm font-bold text-slate-900">
                   Lịch Sử Đánh Giá Sản Phẩm
                 </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-[11px] text-slate-500 mt-0.5">
                   Tất cả nhận xét và đánh giá bạn đã viết cho các sản phẩm đã mua
                 </p>
               </div>
             </div>
 
             {isLoadingReviews ? (
-              <div className="space-y-3 py-6">
+              <div className="space-y-2.5 py-5">
                 {[1, 2, 3].map((i) => (
-                  <div key={i} className="h-24 bg-slate-50 animate-pulse rounded-2xl" />
+                  <div key={i} className="h-20 bg-slate-50 animate-pulse rounded-xl" />
                 ))}
               </div>
             ) : myReviews.length === 0 ? (
-              <div className="text-center py-16 text-slate-400 space-y-3">
-                <Star className="w-12 h-12 mx-auto text-slate-300 stroke-1" />
-                <p className="text-sm font-bold text-slate-700">
+              <div className="text-center py-12 text-slate-400 space-y-2.5">
+                <Star className="w-10 h-10 mx-auto text-slate-300 stroke-1" />
+                <p className="text-xs font-bold text-slate-700">
                   Bạn chưa có đánh giá nào
                 </p>
-                <p className="text-xs max-w-sm mx-auto">
+                <p className="text-[11px] max-w-sm mx-auto">
                   Sau khi nhận hàng thành công từ các đơn hàng, bạn có thể gửi đánh giá cho từng sản phẩm tại trang chi tiết đơn hàng.
                 </p>
               </div>
             ) : (
-              <div className="space-y-4">
+              <div className="space-y-3">
                 {myReviews.map((rev) => (
                   <div
                     key={rev.id}
-                    className="p-4 border border-gray-100 rounded-2xl bg-slate-50/50 hover:bg-slate-50 transition-colors flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+                    className="p-3 border border-gray-100 rounded-xl bg-slate-50/50 hover:bg-slate-50 transition-colors flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
                   >
-                    <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
                       {rev.productImageUrl ? (
                         <img
                           src={rev.productImageUrl}
                           alt={rev.productName}
-                          className="w-14 h-14 rounded-xl object-cover bg-white flex-shrink-0"
+                          className="w-12 h-12 rounded-lg object-cover bg-white flex-shrink-0"
                         />
                       ) : (
-                        <div className="w-14 h-14 rounded-xl bg-slate-200 flex items-center justify-center flex-shrink-0">
-                          <Package className="w-6 h-6 text-slate-400" />
+                        <div className="w-12 h-12 rounded-lg bg-slate-200 flex items-center justify-center flex-shrink-0">
+                          <Package className="w-5 h-5 text-slate-400" />
                         </div>
                       )}
                       <div className="min-w-0 flex-1">
                         <Link
                           to={`/products/${rev.productId}`}
-                          className="text-xs font-bold text-slate-900 hover:text-emerald-600 transition-colors line-clamp-1"
+                          className="text-[11px] font-bold text-slate-900 hover:text-emerald-600 transition-colors line-clamp-1"
                         >
                           {rev.productName}
                         </Link>
-                        <div className="flex items-center gap-2 mt-1">
-                          <div className="flex items-center text-amber-400 text-xs">
+                        <div className="flex items-center gap-1.5 mt-0.5">
+                          <div className="flex items-center text-amber-400 text-[11px]">
                             {[1, 2, 3, 4, 5].map((s) => (
                               <span key={s}>{s <= rev.rating ? '★' : '☆'}</span>
                             ))}
                           </div>
-                          <span className="text-[11px] text-slate-400">
+                          <span className="text-[10px] text-slate-400">
                             {new Intl.DateTimeFormat('vi-VN', {
                               day: '2-digit',
                               month: '2-digit',
@@ -725,7 +705,7 @@ export const ProfilePage: React.FC = () => {
                           </span>
                         </div>
                         {rev.comment && (
-                          <p className="text-xs text-slate-600 mt-1 line-clamp-2">
+                          <p className="text-[11px] text-slate-600 mt-0.5 line-clamp-2">
                             "{rev.comment}"
                           </p>
                         )}
@@ -735,23 +715,22 @@ export const ProfilePage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setReviewToEdit(rev)}
-                      className="px-3 py-1.5 bg-white border border-gray-200 hover:border-emerald-500 hover:text-emerald-600 text-slate-600 text-xs font-bold rounded-xl transition-all shadow-xs flex items-center gap-1.5 flex-shrink-0"
+                      className="px-2.5 py-1.5 bg-white border border-gray-200 hover:border-emerald-500 hover:text-emerald-600 text-slate-600 text-[11px] font-bold rounded-lg transition-all shadow-xs flex items-center gap-1 flex-shrink-0"
                     >
-                      <Edit2 className="w-3.5 h-3.5" />
+                      <Edit2 className="w-3 h-3" />
                       Chỉnh sửa
                     </button>
                   </div>
                 ))}
 
-                {/* Pagination */}
                 {reviewTotalPages > 1 && (
-                  <div className="flex items-center justify-center gap-2 pt-4">
+                  <div className="flex items-center justify-center gap-1.5 pt-3">
                     {Array.from({ length: reviewTotalPages }, (_, i) => i + 1).map((p) => (
                       <button
                         key={p}
                         type="button"
                         onClick={() => setReviewPage(p)}
-                        className={`w-8 h-8 rounded-xl text-xs font-bold transition-all ${
+                        className={`w-7 h-7 rounded-lg text-[11px] font-bold transition-all ${
                           reviewPage === p
                             ? 'bg-emerald-600 text-white shadow-sm'
                             : 'bg-white border border-gray-200 text-slate-600 hover:bg-slate-50'
@@ -768,7 +747,6 @@ export const ProfilePage: React.FC = () => {
         )}
       </div>
 
-      {/* Modal Thêm / Sửa địa chỉ */}
       <AddressModal
         isOpen={isAddressModalOpen}
         addressToEdit={addressToEdit}
@@ -776,7 +754,6 @@ export const ProfilePage: React.FC = () => {
         onSuccess={handleAddressSaved}
       />
 
-      {/* Modal Chỉnh Sửa Đánh Giá */}
       {reviewToEdit && (
         <EditReviewModal
           review={reviewToEdit}
@@ -791,9 +768,6 @@ export const ProfilePage: React.FC = () => {
   );
 };
 
-// =============================================
-// Edit Review Modal Component
-// =============================================
 interface EditReviewModalProps {
   review: Review;
   onSuccess: () => void;
@@ -830,26 +804,25 @@ const EditReviewModal: React.FC<EditReviewModalProps> = ({ review, onSuccess, on
 
   return (
     <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md p-6 space-y-5 animate-in fade-in zoom-in-95">
-        <div className="flex items-center justify-between border-b pb-3 border-gray-100">
-          <h2 className="text-base font-bold text-slate-900">Chỉnh Sửa Đánh Giá</h2>
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-5 space-y-4 animate-in fade-in zoom-in-95">
+        <div className="flex items-center justify-between border-b pb-2.5 border-gray-100">
+          <h2 className="text-sm font-bold text-slate-900">Chỉnh Sửa Đánh Giá</h2>
           <button
             type="button"
             onClick={onClose}
             className="p-1 hover:bg-slate-100 rounded-lg text-slate-400"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
-        <p className="text-xs font-bold text-slate-800 line-clamp-1">
+        <p className="text-[11px] font-bold text-slate-800 line-clamp-1">
           {review.productName}
         </p>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Star Picker */}
-          <div className="text-center space-y-1.5">
-            <div className="flex items-center justify-center gap-1.5">
+        <form onSubmit={handleSubmit} className="space-y-3.5">
+          <div className="text-center space-y-1">
+            <div className="flex items-center justify-center gap-1">
               {[1, 2, 3, 4, 5].map((star) => {
                 const active = (hoverRating || rating) >= star;
                 return (
@@ -859,10 +832,10 @@ const EditReviewModal: React.FC<EditReviewModalProps> = ({ review, onSuccess, on
                     onMouseEnter={() => setHoverRating(star)}
                     onMouseLeave={() => setHoverRating(0)}
                     onClick={() => setRating(star)}
-                    className="p-1 text-2xl transition-transform hover:scale-125 focus:outline-none"
+                    className="p-0.5 transition-transform hover:scale-125 focus:outline-none"
                   >
                     <Star
-                      className={`w-7 h-7 ${
+                      className={`w-6 h-6 ${
                         active
                           ? 'text-amber-400 fill-amber-400'
                           : 'text-slate-300'
@@ -875,7 +848,7 @@ const EditReviewModal: React.FC<EditReviewModalProps> = ({ review, onSuccess, on
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1.5">
+            <label className="block text-[11px] font-bold text-slate-700 mb-1">
               Nội dung nhận xét
             </label>
             <textarea
@@ -883,25 +856,25 @@ const EditReviewModal: React.FC<EditReviewModalProps> = ({ review, onSuccess, on
               value={comment}
               onChange={(e) => setComment(e.target.value)}
               placeholder="Cập nhật cảm nhận của bạn về sản phẩm..."
-              className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500 resize-none"
+              className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-[11px] focus:outline-none focus:ring-2 focus:ring-emerald-500 resize-none"
               maxLength={1000}
             />
           </div>
 
-          <div className="flex gap-2 justify-end pt-2">
+          <div className="flex gap-2 justify-end pt-1">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition-colors"
+              className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold rounded-lg transition-colors"
             >
               Hủy
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-md shadow-emerald-600/20 flex items-center gap-1.5 transition-colors disabled:opacity-50"
+              className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold rounded-lg shadow-md shadow-emerald-600/20 flex items-center gap-1 transition-colors disabled:opacity-50"
             >
-              {isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+              {isSubmitting && <Loader2 className="w-3 h-3 animate-spin" />}
               Lưu Thay Đổi
             </button>
           </div>

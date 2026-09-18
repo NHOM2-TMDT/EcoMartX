@@ -148,9 +148,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, viewMode = 'g
           {isPreview ? (
             <Link
               to={`/products/${product.id}`}
-              className="w-full py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition-all duration-200 flex items-center justify-center gap-2"
+              className="w-full sm:w-auto sm:ml-auto py-1.5 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] rounded-lg transition-all duration-200 flex items-center justify-center gap-1.5"
             >
-              <Eye className="w-4 h-4" />
+              <Eye className="w-3.5 h-3.5" />
               <span>Xem chi tiết</span>
             </Link>
           ) : (
@@ -158,9 +158,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, viewMode = 'g
               type="button"
               onClick={onAddToCartClick}
               disabled={product.quantityInStock <= 0}
-              className="w-full py-2.5 px-4 bg-slate-900 hover:bg-emerald-600 text-white font-bold text-xs rounded-xl transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-sm active:scale-[0.98]"
+              className="w-full sm:w-auto sm:ml-auto py-1.5 px-3 bg-slate-900 hover:bg-emerald-600 text-white font-semibold text-[11px] rounded-lg transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.98]"
             >
-              <ShoppingBag className="w-4 h-4" />
+              <ShoppingBag className="w-3.5 h-3.5" />
               <span>{product.quantityInStock > 0 ? 'Thêm Vào Giỏ' : 'Tạm Hết Hàng'}</span>
             </button>
           )}
@@ -248,7 +248,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, viewMode = 'g
       </div>
 
       {/* Footer: Price, Stock & Add to Cart */}
-      <div className="pt-2 sm:pt-3.5 mt-1.5 sm:mt-2 border-t border-gray-100 space-y-1.5 sm:space-y-3">
+      <div className="pt-2 sm:pt-3.5 mt-1.5 sm:mt-2 border-t border-gray-100 space-y-1.5 sm:space-y-2">
         <div className="flex items-baseline justify-between gap-1">
           <div className="min-w-0">
             <p className="text-xs sm:text-base font-extrabold text-emerald-600 truncate">
@@ -273,9 +273,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, viewMode = 'g
         {isPreview ? (
           <Link
             to={`/products/${product.id}`}
-            className="w-full py-1.5 px-2 sm:py-2 sm:px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[10px] sm:text-xs rounded-lg sm:rounded-xl transition-all duration-200 flex items-center justify-center gap-1 sm:gap-1.5"
+            className="w-full py-0.5 px-1 sm:py-1 sm:px-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[8px] sm:text-[10px] rounded sm:rounded-md transition-all duration-200 flex items-center justify-center gap-0.5 sm:gap-1"
           >
-            <Eye className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+            <Eye className="w-2 h-2 sm:w-2.5 sm:h-2.5" />
             <span>Xem chi tiết</span>
           </Link>
         ) : (
@@ -283,9 +283,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, viewMode = 'g
             type="button"
             onClick={onAddToCartClick}
             disabled={product.quantityInStock <= 0}
-            className="w-full py-1.5 px-2 sm:py-2 sm:px-3 bg-slate-900 hover:bg-emerald-600 text-white font-bold text-[10px] sm:text-xs rounded-lg sm:rounded-xl transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-1 sm:gap-1.5 shadow-sm active:scale-[0.98]"
+            className="w-full py-0.5 px-1 sm:py-1 sm:px-2 bg-slate-900 hover:bg-emerald-600 text-white font-semibold text-[8px] sm:text-[10px] rounded sm:rounded-md transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-0.5 sm:gap-1 shadow-sm active:scale-[0.98]"
           >
-            <ShoppingBag className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+            <ShoppingBag className="w-2 h-2 sm:w-2.5 sm:h-2.5" />
             <span>{product.quantityInStock > 0 ? 'Thêm Vào Giỏ' : 'Tạm Hết Hàng'}</span>
           </button>
         )}

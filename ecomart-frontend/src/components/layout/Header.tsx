@@ -190,6 +190,11 @@ export const Header: React.FC = () => {
         {/* Brand Logo EcoMart */}
         <Link
           to="/"
+          onClick={() => {
+            // THÊM MỚI: đóng menu mobile và cuộn lên đầu trang
+            setIsMobileMenuOpen(false);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
           className="flex items-center gap-2 group flex-shrink-0"
           aria-label="EcoMart Trang chủ"
         >

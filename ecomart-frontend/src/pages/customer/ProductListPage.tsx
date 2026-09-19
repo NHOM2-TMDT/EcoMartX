@@ -66,6 +66,10 @@ export const ProductListPage: React.FC = () => {
   const [isSortOpen, setIsSortOpen] = useState<boolean>(false);
   const sortRef = useRef<HTMLDivElement>(null);
 
+  // THÊM MỚI: ref tới khu vực danh sách sản phẩm + nhớ trang trước đó
+  const productsTopRef = useRef<HTMLElement>(null);
+  const prevPageRef = useRef<number>(filters.page || 1);
+
   // Close custom sort dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -76,6 +80,14 @@ export const ProductListPage: React.FC = () => {
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
+
+  // THÊM MỚI: đổi trang thì cuộn mượt lên đầu danh sách sản phẩm
+  useEffect(() => {
+    const currentPage = filters.page || 1;
+    if (prevPageRef.current === currentPage) return;
+    prevPageRef.current = currentPage;
+    productsTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [filters.page]);
 
   // Metadata Hooks
   const { categories } = usePublicCategories();
@@ -333,7 +345,11 @@ export const ProductListPage: React.FC = () => {
         </aside>
 
         {/* ── PRODUCT GRID AREA ──────────────────────────────────── */}
-        <main className="lg:col-span-3 space-y-3 sm:space-y-5">
+        {/* THÊM MỚI: ref + scroll-mt-20 (chừa chỗ cho header sticky) */}
+        <main
+          ref={productsTopRef}
+          className="lg:col-span-3 space-y-3 sm:space-y-5 scroll-mt-20"
+        >
           {/* Sorter bar */}
           <div className="bg-surface p-2.5 sm:p-4 rounded-xl sm:rounded-2xl border border-border shadow-sm flex items-center justify-between gap-2">
             <p className="text-[10px] sm:text-xs font-bold text-softdark-muted shrink-0">

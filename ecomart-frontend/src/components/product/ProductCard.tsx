@@ -148,9 +148,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, viewMode = 'g
           {isPreview ? (
             <Link
               to={`/products/${product.id}`}
-              className="w-full py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition-all duration-200 flex items-center justify-center gap-2"
+              className="w-full sm:w-auto sm:ml-auto py-1.5 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] rounded-lg transition-all duration-200 flex items-center justify-center gap-1.5"
             >
-              <Eye className="w-4 h-4" />
+              <Eye className="w-3.5 h-3.5" />
               <span>Xem chi tiết</span>
             </Link>
           ) : (
@@ -158,9 +158,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, viewMode = 'g
               type="button"
               onClick={onAddToCartClick}
               disabled={product.quantityInStock <= 0}
-              className="w-full py-2.5 px-4 bg-slate-900 hover:bg-emerald-600 text-white font-bold text-xs rounded-xl transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-sm active:scale-[0.98]"
+              className="w-full sm:w-auto sm:ml-auto py-1.5 px-3 bg-slate-900 hover:bg-emerald-600 text-white font-semibold text-[11px] rounded-lg transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.98]"
             >
-              <ShoppingBag className="w-4 h-4" />
+              <ShoppingBag className="w-3.5 h-3.5" />
               <span>{product.quantityInStock > 0 ? 'Thêm Vào Giỏ' : 'Tạm Hết Hàng'}</span>
             </button>
           )}
@@ -170,10 +170,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, viewMode = 'g
   }
 
   return (
-    <div className="group bg-white rounded-2xl border border-gray-200/80 p-4 shadow-sm hover:shadow-xl hover:border-emerald-500/40 transition-all duration-300 flex flex-col justify-between relative overflow-hidden">
+    <div className="group bg-white rounded-xl sm:rounded-2xl border border-gray-200/80 p-2.5 sm:p-4 shadow-sm hover:shadow-xl hover:border-emerald-500/40 transition-all duration-300 flex flex-col justify-between relative overflow-hidden">
       {/* Discount Badge */}
       {discountPercent > 0 && (
-        <div className="absolute top-6 left-6 z-10 bg-red-600 text-white text-[11px] font-black px-2 py-0.5 rounded-lg shadow-sm">
+        <div className="absolute top-4 left-4 sm:top-6 sm:left-6 z-10 bg-red-600 text-white text-[10px] sm:text-[11px] font-black px-1.5 py-0.5 sm:px-2 rounded-md sm:rounded-lg shadow-sm">
           -{discountPercent}%
         </div>
       )}
@@ -182,7 +182,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, viewMode = 'g
         {/* Thumbnail Image */}
         <Link
           to={`/products/${product.id}`}
-          className="block relative aspect-square rounded-xl overflow-hidden bg-slate-50 mb-3.5"
+          className="block relative aspect-square rounded-lg sm:rounded-xl overflow-hidden bg-slate-50 mb-2 sm:mb-3.5"
         >
           <img
             src={primaryImg}
@@ -194,24 +194,24 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, viewMode = 'g
             }}
           />
           {/* Category Tag overlay */}
-          <div className="absolute bottom-2.5 left-2.5">
-            <span className="px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider bg-white/90 text-emerald-800 rounded-md backdrop-blur-md shadow-xs border border-emerald-100">
+          <div className="absolute bottom-1.5 left-1.5 sm:bottom-2.5 sm:left-2.5">
+            <span className="px-1.5 py-0.5 sm:px-2.5 text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider bg-white/90 text-emerald-800 rounded sm:rounded-md backdrop-blur-md shadow-xs border border-emerald-100">
               {product.category?.name || 'Sinh thái'}
             </span>
           </div>
         </Link>
 
         {/* Eco-Score & Certifications */}
-        <div className="space-y-1.5 mb-2.5">
+        <div className="space-y-1 sm:space-y-1.5 mb-1.5 sm:mb-2.5">
           <div className="flex items-center justify-between gap-1">
             <EcoScoreBadge score={product.ecoScore} showLabel={false} size="sm" />
-            <span className="text-[11px] font-medium text-slate-400 truncate">
+            <span className="hidden sm:inline text-[11px] font-medium text-slate-400 truncate">
               {product.brand?.name}
             </span>
           </div>
 
           {/* Certifications chips - 1 single line with ellipsis & fixed height */}
-          <div className="h-5 flex items-center gap-1 overflow-hidden flex-nowrap">
+          <div className="hidden sm:flex h-5 items-center gap-1 overflow-hidden flex-nowrap">
             {product.certifications && product.certifications.length > 0 ? (
               <>
                 {product.certifications.slice(0, 2).map((cert) => (
@@ -240,7 +240,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, viewMode = 'g
         <Link to={`/products/${product.id}`} className="block">
           <h3
             title={product.name}
-            className="font-bold text-slate-900 text-sm line-clamp-2 h-10 group-hover:text-emerald-600 transition-colors leading-snug"
+            className="font-bold text-slate-900 text-[11px] sm:text-sm line-clamp-2 h-8 sm:h-10 group-hover:text-emerald-600 transition-colors leading-snug"
           >
             {product.name}
           </h3>
@@ -248,21 +248,21 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, viewMode = 'g
       </div>
 
       {/* Footer: Price, Stock & Add to Cart */}
-      <div className="pt-3.5 mt-2 border-t border-gray-100 space-y-3">
-        <div className="flex items-baseline justify-between">
-          <div>
-            <p className="text-base font-extrabold text-emerald-600">
+      <div className="pt-2 sm:pt-3.5 mt-1.5 sm:mt-2 border-t border-gray-100 space-y-1.5 sm:space-y-2">
+        <div className="flex items-baseline justify-between gap-1">
+          <div className="min-w-0">
+            <p className="text-xs sm:text-base font-extrabold text-emerald-600 truncate">
               {formatCurrency(product.sellingPrice)}
             </p>
             {product.originalPrice && product.originalPrice > product.sellingPrice && (
-              <p className="text-xs text-slate-400 line-through">
+              <p className="hidden sm:block text-xs text-slate-400 line-through">
                 {formatCurrency(product.originalPrice)}
               </p>
             )}
           </div>
 
           <span
-            className={`text-[11px] font-semibold ${
+            className={`text-[9px] sm:text-[11px] font-semibold shrink-0 ${
               product.quantityInStock > 0 ? 'text-slate-500' : 'text-rose-500 font-bold'
             }`}
           >
@@ -273,9 +273,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, viewMode = 'g
         {isPreview ? (
           <Link
             to={`/products/${product.id}`}
-            className="w-full py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition-all duration-200 flex items-center justify-center gap-1.5"
+            className="w-full py-0.5 px-1 sm:py-1 sm:px-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[8px] sm:text-[10px] rounded sm:rounded-md transition-all duration-200 flex items-center justify-center gap-0.5 sm:gap-1"
           >
-            <Eye className="w-3.5 h-3.5" />
+            <Eye className="w-2 h-2 sm:w-2.5 sm:h-2.5" />
             <span>Xem chi tiết</span>
           </Link>
         ) : (
@@ -283,9 +283,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, viewMode = 'g
             type="button"
             onClick={onAddToCartClick}
             disabled={product.quantityInStock <= 0}
-            className="w-full py-2 px-3 bg-slate-900 hover:bg-emerald-600 text-white font-bold text-xs rounded-xl transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.98]"
+            className="w-full py-0.5 px-1 sm:py-1 sm:px-2 bg-slate-900 hover:bg-emerald-600 text-white font-semibold text-[8px] sm:text-[10px] rounded sm:rounded-md transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-0.5 sm:gap-1 shadow-sm active:scale-[0.98]"
           >
-            <ShoppingBag className="w-3.5 h-3.5" />
+            <ShoppingBag className="w-2 h-2 sm:w-2.5 sm:h-2.5" />
             <span>{product.quantityInStock > 0 ? 'Thêm Vào Giỏ' : 'Tạm Hết Hàng'}</span>
           </button>
         )}

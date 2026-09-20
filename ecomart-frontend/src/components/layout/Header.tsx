@@ -9,20 +9,18 @@ import {
   Layers,
   Search,
   X,
+  Menu,
   Loader2,
   ArrowRight,
-  ArrowLeft,
   Package,
   User as UserIcon,
 } from 'lucide-react';
 import { useAuth } from '../../providers/AuthProvider';
 import { useCart } from '../../context/CartContext';
 import { usePublicCategories } from '../../hooks/usePublicCategories';
-import { useStorePreview } from '../../hooks/useStorePreview';
 import { productApi } from '../../services/productApi';
 import { Product, CustomAxiosError } from '../../types';
 import EcoScoreBadge from '../product/EcoScoreBadge';
-import { getOpsBasePath } from '../../utils/opsPaths';
 
 const formatCurrency = (amount: number): string =>
   new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount || 0);
@@ -57,7 +55,6 @@ export const Header: React.FC = () => {
   const { user, isAuthenticated, isAdmin, logout } = useAuth();
   const { totalQuantity } = useCart();
   const { categories, isLoading: isLoadingCats } = usePublicCategories();
-  const { isPreview, exitPreview } = useStorePreview();
   const navigate = useNavigate();
 
   // Category dropdown state
@@ -67,6 +64,9 @@ export const Header: React.FC = () => {
   // User menu dropdown state
   const [isUserMenuOpen, setIsUserMenuOpen] = useState<boolean>(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
+
+  // Mobile menu state
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
 
   // Live Search state
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -159,6 +159,7 @@ export const Header: React.FC = () => {
         setIsCategoryDropdownOpen(false);
         setIsUserMenuOpen(false);
         setIsSearchOpen(false);
+        setIsMobileMenuOpen(false);
       }
     };
 
@@ -174,6 +175,7 @@ export const Header: React.FC = () => {
     e.preventDefault();
     if (!searchQuery.trim()) return;
     setIsSearchOpen(false);
+    setIsMobileMenuOpen(false);
     navigate(`/products?keyword=${encodeURIComponent(searchQuery.trim())}`);
   };
 
@@ -184,21 +186,26 @@ export const Header: React.FC = () => {
 
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-gray-100 shadow-xs transition-all">
-      <div className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div className="max-w-[1320px] mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-3 sm:gap-4">
         {/* Brand Logo EcoMart */}
         <Link
           to="/"
+          onClick={() => {
+            // THÊM MỚI: đóng menu mobile và cuộn lên đầu trang
+            setIsMobileMenuOpen(false);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
           className="flex items-center gap-2 group flex-shrink-0"
           aria-label="EcoMart Trang chủ"
         >
-          <div className="w-10 h-10 bg-emerald-600 text-white rounded-xl flex items-center justify-center shadow-md shadow-emerald-600/20 group-hover:scale-105 transition-transform">
-            <Leaf className="w-6 h-6" />
+          <div className="w-8 h-8 sm:w-10 sm:h-10 bg-emerald-600 text-white rounded-xl flex items-center justify-center shadow-md shadow-emerald-600/20 group-hover:scale-105 transition-transform">
+            <Leaf className="w-4.5 h-4.5 sm:w-6 sm:h-6" />
           </div>
           <div>
-            <span className="text-xl font-black text-slate-900 tracking-tight flex items-center gap-0.5">
+            <span className="text-lg sm:text-xl font-black text-slate-900 tracking-tight flex items-center gap-0.5">
               Eco<span className="text-emerald-600">Mart</span>
             </span>
-            <p className="text-[9px] font-bold text-slate-400 -mt-1 tracking-wider uppercase">
+            <p className="hidden sm:block text-[9px] font-bold text-slate-400 -mt-1 tracking-wider uppercase">
               Sống Xanh Bền Vững
             </p>
           </div>
@@ -303,6 +310,64 @@ export const Header: React.FC = () => {
             Trang chủ
           </Link>
 
+          {/* Dropdown Danh Mục Sản Phẩm */}
+          <div className="relative" ref={categoryDropdownRef}>
+            <button
+              type="button"
+              onClick={() => setIsCategoryDropdownOpen((prev) => !prev)}
+              className="flex items-center gap-1.5 hover:text-emerald-600 transition-colors py-2"
+              aria-expanded={isCategoryDropdownOpen}
+              aria-haspopup="true"
+            >
+              <Layers className="w-4 h-4 text-emerald-600" />
+              <span>Danh mục</span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                  isCategoryDropdownOpen ? 'rotate-180 text-emerald-600' : 'text-slate-400'
+                }`}
+              />
+            </button>
+
+            {/* Dropdown Content */}
+            {isCategoryDropdownOpen && (
+              <div className="absolute top-full left-0 mt-2 w-64 bg-white rounded-2xl shadow-xl border border-gray-100 py-2 z-50 animate-in fade-in">
+                <div className="px-3 py-1.5 border-b border-gray-50 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                  Danh Mục Sinh Thái
+                </div>
+                {isLoadingCats ? (
+                  <div className="p-4 text-center text-xs text-slate-400">Đang tải...</div>
+                ) : categories.length === 0 ? (
+                  <div className="p-4 text-center text-xs text-slate-400">
+                    Chưa có danh mục nào.
+                  </div>
+                ) : (
+                  <div className="max-h-64 overflow-y-auto py-1">
+                    {categories.map((cat) => (
+                      <Link
+                        key={cat.id}
+                        to={`/products?category=${cat.id}`}
+                        onClick={() => setIsCategoryDropdownOpen(false)}
+                        className="flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 transition-colors"
+                      >
+                        <Leaf className="w-3.5 h-3.5 text-emerald-500 flex-shrink-0" />
+                        <span className="truncate">{cat.name}</span>
+                      </Link>
+                    ))}
+                  </div>
+                )}
+                <div className="p-2 border-t border-gray-50 bg-slate-50/50 rounded-b-2xl">
+                  <Link
+                    to="/products"
+                    onClick={() => setIsCategoryDropdownOpen(false)}
+                    className="block text-center text-xs font-bold text-emerald-600 hover:text-emerald-700 py-1"
+                  >
+                    Xem tất cả sản phẩm &rarr;
+                  </Link>
+                </div>
+              </div>
+            )}
+          </div>
+
           <Link to="/products" className="hover:text-emerald-600 transition-colors">
             Sản phẩm
           </Link>
@@ -313,7 +378,7 @@ export const Header: React.FC = () => {
               className="flex items-center gap-1.5 hover:text-emerald-600 transition-colors"
             >
               <Package className="w-4 h-4 text-emerald-600" />
-              <span>Đơn mua</span>
+              <span>Đơn hàng</span>
             </Link>
           )}
 
@@ -321,48 +386,64 @@ export const Header: React.FC = () => {
             Liên hệ
           </Link>
 
-          <Link to="/policy" className="hover:text-emerald-600 transition-colors">
-            Chính sách
-          </Link>
+          {(isAdmin || user?.role === 'MANAGER') && (
+            <Link
+              to="/admin"
+              className="inline-flex items-center gap-1 text-amber-600 font-bold hover:text-amber-700 bg-amber-50 px-2.5 py-1 rounded-lg transition-colors text-xs"
+            >
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>{isAdmin ? 'Admin Portal' : 'Manager Portal'}</span>
+            </Link>
+          )}
         </nav>
 
         {/* User Actions & Cart */}
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex items-center gap-1.5 sm:gap-3">
+          {/* Mobile Menu Toggle */}
+          <button
+            type="button"
+            onClick={() => setIsMobileMenuOpen((prev) => !prev)}
+            className="lg:hidden p-1.5 sm:p-2 text-slate-700 hover:text-emerald-600 hover:bg-emerald-50 rounded-xl transition-all"
+            aria-label="Mở menu điều hướng"
+            aria-expanded={isMobileMenuOpen}
+          >
+            {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
 
-
-          {/* Giỏ hàng */}
-          {!isPreview && (
+          {/* Quick Orders Link for Mobile & Desktop when Authenticated */}
+          {isAuthenticated && (
             <Link
-              to="/cart"
-              className="relative p-2 text-slate-700 hover:text-emerald-600 hover:bg-emerald-50 rounded-xl transition-all"
-              aria-label="Giỏ hàng"
+              to="/orders"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 text-slate-700 hover:text-emerald-600 hover:bg-emerald-50 rounded-xl text-xs font-bold transition-all"
+              title="Lịch sử đơn hàng của tôi"
+              aria-label="Lịch sử đơn hàng"
             >
-              <ShoppingCart className="w-5 h-5 text-emerald-600" />
-              {totalQuantity > 0 && (
-                <span className="absolute -top-1 -right-1 bg-red-600 text-white text-[10px] font-black rounded-full min-w-[1.25rem] h-5 px-1 flex items-center justify-center shadow-md ring-2 ring-white">
-                  {totalQuantity > 99 ? '99+' : totalQuantity}
-                </span>
-              )}
+              <Package className="w-4 h-4 text-emerald-600" />
+              <span className="hidden sm:inline">Đơn mua</span>
             </Link>
           )}
 
-          {isPreview ? (
-            <button
-              type="button"
-              onClick={exitPreview}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-all"
-              aria-label="Quay lại dashboard"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              <span className="hidden sm:inline">Về Dashboard</span>
-            </button>
-          ) : isAuthenticated ? (
+          {/* Giỏ hàng */}
+          <Link
+            to="/cart"
+            className="relative p-1.5 sm:p-2 text-slate-700 hover:text-emerald-600 hover:bg-emerald-50 rounded-xl transition-all"
+            aria-label="Giỏ hàng"
+          >
+            <ShoppingCart className="w-5 h-5" />
+            {totalQuantity > 0 && (
+              <span className="absolute -top-1 -right-1 bg-emerald-600 text-white text-[10px] font-black rounded-full min-w-[1.25rem] h-5 px-1 flex items-center justify-center shadow-md">
+                {totalQuantity > 99 ? '99+' : totalQuantity}
+              </span>
+            )}
+          </Link>
+
+          {isAuthenticated ? (
             <div className="relative" ref={userMenuRef}>
               {/* User Dropdown Toggle Button */}
               <button
                 type="button"
                 onClick={() => setIsUserMenuOpen((prev) => !prev)}
-                className="flex items-center gap-2 px-2.5 sm:px-3 py-1.5 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-bold rounded-xl border border-gray-200 transition-all focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                className="flex items-center gap-2 px-2 sm:px-3 py-1.5 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-bold rounded-xl border border-gray-200 transition-all focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                 aria-expanded={isUserMenuOpen}
                 aria-haspopup="true"
                 aria-label="Menu tài khoản"
@@ -374,7 +455,7 @@ export const Header: React.FC = () => {
                   {user?.fullName || 'Tài khoản'}
                 </span>
                 <ChevronDown
-                  className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${
+                  className={`hidden sm:block w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${
                     isUserMenuOpen ? 'rotate-180 text-emerald-600' : ''
                   }`}
                 />
@@ -399,7 +480,11 @@ export const Header: React.FC = () => {
                             : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
                         }`}
                       >
-                        {isAdmin ? 'Quản trị viên (Admin)' : 'Quản lý'}
+                        {isAdmin
+                           ? 'Quản trị viên (Admin)'
+                           : user?.role === 'MANAGER'
+                              ? 'Quản lý'
+                              : 'Khách hàng thành viên'}
                       </span>
                     </div>
                   </div>
@@ -454,7 +539,7 @@ export const Header: React.FC = () => {
               )}
             </div>
           ) : (
-            <div className="flex items-center gap-2">
+            <div className="hidden sm:flex items-center gap-2">
               <Link
                 to="/login"
                 className="text-xs font-bold text-slate-700 hover:text-emerald-600 px-3 py-2 rounded-xl transition-colors"
@@ -471,6 +556,110 @@ export const Header: React.FC = () => {
           )}
         </div>
       </div>
+
+      {/* Mobile Menu Panel — bản gọn */}
+      {isMobileMenuOpen && (
+        <div className="lg:hidden border-t border-gray-100 bg-white px-3 py-3 space-y-0.5 max-h-[calc(100vh-3.5rem)] overflow-y-auto">
+          {/* Tìm kiếm cho mobile */}
+          <form onSubmit={handleSearchSubmit} className="relative mb-2.5 md:hidden">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Tìm sản phẩm..."
+              className="w-full pl-9 pr-3 py-2 bg-slate-50 rounded-xl border border-gray-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 text-xs font-medium text-slate-900 placeholder:text-slate-400 outline-none"
+            />
+          </form>
+
+          <Link
+            to="/"
+            onClick={() => setIsMobileMenuOpen(false)}
+            className="block px-2.5 py-2 rounded-lg text-[13px] font-semibold text-slate-700 hover:bg-emerald-50 hover:text-emerald-600"
+          >
+            Trang chủ
+          </Link>
+
+          <Link
+            to="/products"
+            onClick={() => setIsMobileMenuOpen(false)}
+            className="block px-2.5 py-2 rounded-lg text-[13px] font-semibold text-slate-700 hover:bg-emerald-50 hover:text-emerald-600"
+          >
+            Sản phẩm
+          </Link>
+
+          {isAuthenticated && (
+            <Link
+              to="/orders"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-[13px] font-semibold text-slate-700 hover:bg-emerald-50 hover:text-emerald-600"
+            >
+              <Package className="w-3.5 h-3.5 text-emerald-600" />
+              Đơn hàng
+            </Link>
+          )}
+
+          <Link
+            to="/contact"
+            onClick={() => setIsMobileMenuOpen(false)}
+            className="block px-2.5 py-2 rounded-lg text-[13px] font-semibold text-slate-700 hover:bg-emerald-50 hover:text-emerald-600"
+          >
+            Liên hệ
+          </Link>
+
+          {/* Danh mục — dạng chip cuộn ngang cho gọn */}
+          {categories.length > 0 && (
+            <div className="pt-1.5 pb-0.5">
+              <p className="px-2.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                Danh mục
+              </p>
+              <div className="flex gap-1.5 overflow-x-auto pb-1 px-0.5 -mx-0.5">
+                {categories.slice(0, 10).map((cat) => (
+                  <Link
+                    key={cat.id}
+                    to={`/products?category=${cat.id}`}
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="flex-shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-slate-50 border border-gray-100 text-[11px] font-semibold text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200 whitespace-nowrap"
+                  >
+                    <Leaf className="w-3 h-3 text-emerald-500" />
+                    {cat.name}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {(isAdmin || user?.role === 'MANAGER') && (
+            <Link
+              to="/admin"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-[13px] font-bold text-amber-700 bg-amber-50 mt-1"
+            >
+              <ShieldCheck className="w-3.5 h-3.5" />
+              {isAdmin ? 'Admin Portal' : 'Manager Portal'}
+            </Link>
+          )}
+
+          {!isAuthenticated && (
+            <div className="flex gap-2 pt-2.5 mt-1.5 border-t border-gray-100">
+              <Link
+                to="/login"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="flex-1 text-center text-xs font-bold text-slate-700 border border-gray-200 py-2 rounded-lg"
+              >
+                Đăng nhập
+              </Link>
+              <Link
+                to="/register"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="flex-1 text-center text-xs font-bold bg-emerald-600 text-white py-2 rounded-lg"
+              >
+                Đăng ký
+              </Link>
+            </div>
+          )}
+        </div>
+      )}
     </header>
   );
 };

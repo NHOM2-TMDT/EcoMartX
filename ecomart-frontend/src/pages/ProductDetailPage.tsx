@@ -117,8 +117,8 @@ export const ProductDetailPage: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="py-20 flex flex-col items-center justify-center gap-3 text-slate-400">
-        <RefreshCw className="w-8 h-8 animate-spin text-emerald-600" />
+      <div className="py-24 flex flex-col items-center justify-center gap-3 text-stone-400">
+        <RefreshCw className="w-7 h-7 animate-spin text-emerald-600" />
         <p className="text-sm font-medium">Đang tải thông tin sản phẩm sinh thái...</p>
       </div>
     );
@@ -126,15 +126,15 @@ export const ProductDetailPage: React.FC = () => {
 
   if (!product) {
     return (
-      <div className="bg-white rounded-3xl border border-gray-200 p-12 text-center space-y-4 shadow-sm max-w-md mx-auto my-12">
-        <AlertCircle className="w-16 h-16 text-rose-400 mx-auto" />
-        <h2 className="text-xl font-bold text-slate-900">Sản phẩm không tồn tại</h2>
-        <p className="text-xs text-slate-500">
+      <div className="bg-white rounded-[28px] border border-stone-200 p-12 text-center space-y-4 max-w-md mx-auto my-12">
+        <AlertCircle className="w-14 h-14 text-rose-400 mx-auto" />
+        <h2 className="text-xl font-semibold text-stone-900">Sản phẩm không tồn tại</h2>
+        <p className="text-xs text-stone-500 leading-relaxed">
           Sản phẩm này có thể đã ngừng kinh doanh hoặc đường dẫn không chính xác.
         </p>
         <Link
           to="/products"
-          className="inline-flex items-center gap-2 px-5 py-2.5 bg-emerald-600 text-white font-bold text-xs rounded-xl shadow-md"
+          className="inline-flex items-center gap-2 px-5 py-2.5 bg-emerald-700 text-white font-semibold text-xs rounded-full hover:bg-emerald-800 transition-colors"
         >
           <ArrowLeft className="w-4 h-4" /> Quay lại danh mục
         </Link>
@@ -150,54 +150,54 @@ export const ProductDetailPage: React.FC = () => {
       : 0;
 
   return (
-    <div className="space-y-10 pb-16">
+    <div className="space-y-8 pb-16">
       {/* Breadcrumb */}
-      <nav className="flex items-center gap-2 text-xs font-semibold text-slate-500">
-        <Link to="/" className="hover:text-emerald-600 transition-colors">
+      <nav className="flex items-center gap-2 text-xs text-stone-500">
+        <Link to="/" className="hover:text-emerald-700 transition-colors">
           Trang chủ
         </Link>
-        <span>/</span>
-        <Link to="/products" className="hover:text-emerald-600 transition-colors">
+        <span className="text-stone-300">/</span>
+        <Link to="/products" className="hover:text-emerald-700 transition-colors">
           Sản phẩm
         </Link>
-        <span>/</span>
-        <span className="text-slate-900 font-bold truncate max-w-xs">{product.name}</span>
+        <span className="text-stone-300">/</span>
+        <span className="text-stone-800 font-medium truncate max-w-xs">{product.name}</span>
       </nav>
 
       {/* Main Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 bg-white p-6 sm:p-10 rounded-3xl border border-gray-200/80 shadow-sm">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 bg-white p-6 sm:p-10 rounded-[28px] border border-stone-200">
         {/* Left: Image Gallery */}
         <div className="space-y-4">
           {/* Large Image Container */}
-          <div className="aspect-square rounded-2xl overflow-hidden bg-slate-50 border border-gray-100 relative shadow-inner">
+          <div className="aspect-square rounded-2xl overflow-hidden bg-stone-50 relative">
             <img
               src={selectedImage}
               alt={product.name}
-              className="w-full h-full object-contain p-4 transition-all duration-300"
+              className="w-full h-full object-contain p-6 transition-all duration-300"
               onError={(e) => {
                 (e.target as HTMLImageElement).src =
                   'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?w=800';
               }}
             />
             {discountPercent > 0 && (
-              <span className="absolute top-4 left-4 bg-rose-500 text-white text-xs font-black px-2.5 py-1 rounded-xl shadow-md">
-                Giảm {discountPercent}%
+              <span className="absolute top-4 left-4 bg-rose-500 text-white text-xs font-bold px-2.5 py-1 rounded-full">
+                -{discountPercent}%
               </span>
             )}
           </div>
 
           {/* Small Image Thumbnails */}
           {product.images && product.images.length > 1 && (
-            <div className="flex items-center gap-3 overflow-x-auto pb-2">
+            <div className="flex items-center gap-3 overflow-x-auto pb-1">
               {product.images.map((img: ProductImage) => (
                 <button
                   key={img.id}
                   type="button"
                   onClick={() => setSelectedImage(img.imageUrl)}
-                  className={`w-20 h-20 rounded-xl overflow-hidden border-2 flex-shrink-0 bg-slate-50 transition-all ${
+                  className={`w-16 h-16 rounded-xl overflow-hidden border flex-shrink-0 bg-stone-50 transition-all ${
                     selectedImage === img.imageUrl
-                      ? 'border-emerald-600 shadow-md ring-2 ring-emerald-600/20'
-                      : 'border-gray-200 hover:border-emerald-400 opacity-70 hover:opacity-100'
+                      ? 'border-emerald-600 ring-2 ring-emerald-600/15'
+                      : 'border-stone-200 opacity-60 hover:opacity-100'
                   }`}
                 >
                   <img
@@ -212,70 +212,73 @@ export const ProductDetailPage: React.FC = () => {
         </div>
 
         {/* Right: Product Details & Purchase Form */}
-        <div className="space-y-6 flex flex-col justify-between">
+        <div className="space-y-5 flex flex-col justify-between">
           <div className="space-y-4">
             {/* Category & Brand info */}
-            <div className="flex items-center gap-2">
-              <span className="px-3 py-1 bg-emerald-50 text-emerald-800 text-xs font-bold rounded-lg border border-emerald-200">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="px-2.5 py-1 bg-emerald-50 text-emerald-800 text-xs font-medium rounded-full border border-emerald-100">
                 {product.category?.name}
               </span>
-              <span className="text-xs font-semibold text-slate-500">
-                Thương hiệu: <strong className="text-slate-900">{product.brand?.name}</strong>
+              <span className="text-xs text-stone-500">
+                {product.brand?.name}
               </span>
             </div>
 
             {/* Title */}
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight leading-snug">
+            <h1 className="text-2xl sm:text-3xl font-semibold text-stone-900 tracking-tight leading-snug">
               {product.name}
             </h1>
 
             {/* Eco-Score Badge */}
-            <div className="pt-1">
-              <EcoScoreBadge score={product.ecoScore} showLabel={true} size="lg" />
-            </div>
+            <EcoScoreBadge score={product.ecoScore} showLabel={true} size="lg" />
 
             {/* Price Box */}
-            <div className="bg-slate-50 p-5 rounded-2xl border border-gray-200/80 flex items-baseline gap-4">
-              <span className="text-3xl font-black text-emerald-600">
-                {formatCurrency(product.sellingPrice)}
-              </span>
-              {product.originalPrice && product.originalPrice > product.sellingPrice && (
-                <span className="text-sm font-semibold text-slate-400 line-through">
-                  {formatCurrency(product.originalPrice)}
+            <div className="bg-amber-50/70 border border-amber-100 p-5 rounded-2xl flex items-end justify-between gap-4 flex-wrap">
+              <div className="flex items-baseline gap-3">
+                <span className="text-3xl font-bold text-emerald-700">
+                  {formatCurrency(product.sellingPrice)}
+                </span>
+                {product.originalPrice && product.originalPrice > product.sellingPrice && (
+                  <span className="text-sm text-stone-400 line-through">
+                    {formatCurrency(product.originalPrice)}
+                  </span>
+                )}
+              </div>
+              {discountPercent > 0 && (
+                <span className="text-xs font-semibold text-rose-600">
+                  Tiết kiệm {discountPercent}%
                 </span>
               )}
             </div>
 
             {/* Material & Sustainability Highlights */}
             {product.materialInfo && (
-              <div className="bg-emerald-50/60 p-4 rounded-xl border border-emerald-200/60 space-y-1">
-                <p className="text-xs font-bold text-emerald-900 flex items-center gap-1.5">
-                  <Leaf className="w-4 h-4 text-emerald-600" />
-                  Vật Liệu Sinh Thái & Tiêu Chuẩn Sản Xuất:
+              <div className="flex gap-3 pl-1">
+                <Leaf className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
+                <p className="text-xs text-stone-600 leading-relaxed">
+                  <span className="font-semibold text-stone-800">Vật liệu & tiêu chuẩn: </span>
+                  {product.materialInfo}
                 </p>
-                <p className="text-xs text-emerald-800 font-medium">{product.materialInfo}</p>
               </div>
             )}
 
             {/* Green Certifications */}
             {product.certifications && product.certifications.length > 0 && (
-              <div className="space-y-2">
-                <label className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+              <div className="space-y-2 pt-1">
+                <p className="text-xs font-semibold text-stone-700 flex items-center gap-1.5">
                   <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                  Chứng Nhận Sinh Thái Đạt Chuẩn:
-                </label>
+                  Chứng nhận sinh thái đạt chuẩn
+                </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {product.certifications.map((cert) => (
                     <div
                       key={cert.id}
-                      className="p-2.5 bg-white border border-emerald-200 rounded-xl flex items-center gap-2.5 shadow-xs"
+                      className="pl-3 py-1.5 border-l-2 border-emerald-500 flex items-start gap-2"
                     >
-                      <div className="w-8 h-8 bg-emerald-100 text-emerald-700 rounded-lg flex items-center justify-center flex-shrink-0">
-                        <Award className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <p className="text-xs font-bold text-slate-900">{cert.name}</p>
-                        <p className="text-[10px] text-slate-500 line-clamp-1">
+                      <Award className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-stone-900">{cert.name}</p>
+                        <p className="text-[11px] text-stone-500 line-clamp-1">
                           {cert.description || 'Tiêu chuẩn xanh quốc tế'}
                         </p>
                       </div>
@@ -287,71 +290,71 @@ export const ProductDetailPage: React.FC = () => {
           </div>
 
           {/* Bottom Actions: Quantity Stepper & Buy Buttons */}
-          <div className="space-y-4 pt-6 border-t border-gray-100">
+          <div className="space-y-4 pt-6 border-t border-stone-100">
             {isPreview ? (
-              <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-sm font-semibold text-emerald-800">
+              <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-100 text-sm font-medium text-emerald-800">
                 Chế độ xem sàn: bạn chỉ đang xem thông tin sản phẩm, không thể mua hàng.
               </div>
             ) : (
               <>
-            {/* Quantity Stepper */}
-            <div className="flex items-center gap-4">
-              <span className="text-xs font-bold text-slate-700">Số lượng:</span>
-              <div className="flex items-center bg-slate-100 border border-gray-200 rounded-xl p-1">
-                <button
-                  type="button"
-                  onClick={() => handleQuantityChange(-1)}
-                  disabled={quantity <= 1 || product.quantityInStock <= 0}
-                  className="p-1.5 hover:bg-white text-slate-700 rounded-lg transition-all disabled:opacity-40"
-                  aria-label="Giảm số lượng"
-                >
-                  <Minus className="w-3.5 h-3.5" />
-                </button>
-                <span className="w-12 text-center font-bold text-sm text-slate-900">
-                  {quantity}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => handleQuantityChange(1)}
-                  disabled={quantity >= product.quantityInStock || product.quantityInStock <= 0}
-                  className="p-1.5 hover:bg-white text-slate-700 rounded-lg transition-all disabled:opacity-40"
-                  aria-label="Tăng số lượng"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                </button>
-              </div>
+                {/* Quantity Stepper */}
+                <div className="flex items-center gap-4 flex-wrap">
+                  <span className="text-xs font-medium text-stone-700">Số lượng</span>
+                  <div className="flex items-center bg-stone-50 border border-stone-200 rounded-xl p-1">
+                    <button
+                      type="button"
+                      onClick={() => handleQuantityChange(-1)}
+                      disabled={quantity <= 1 || product.quantityInStock <= 0}
+                      className="p-1.5 hover:bg-white text-stone-700 rounded-lg transition-all disabled:opacity-40"
+                      aria-label="Giảm số lượng"
+                    >
+                      <Minus className="w-3.5 h-3.5" />
+                    </button>
+                    <span className="w-10 text-center font-semibold text-sm text-stone-900">
+                      {quantity}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleQuantityChange(1)}
+                      disabled={quantity >= product.quantityInStock || product.quantityInStock <= 0}
+                      className="p-1.5 hover:bg-white text-stone-700 rounded-lg transition-all disabled:opacity-40"
+                      aria-label="Tăng số lượng"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
 
-              <span
-                className={`text-xs font-semibold ${
-                  product.quantityInStock > 0 ? 'text-slate-500' : 'text-rose-500 font-bold'
-                }`}
-              >
-                (Còn {product.quantityInStock} sản phẩm trong kho)
-              </span>
-            </div>
+                  <span
+                    className={`text-xs ${
+                      product.quantityInStock > 0 ? 'text-stone-500' : 'text-rose-500 font-semibold'
+                    }`}
+                  >
+                    Còn {product.quantityInStock} sản phẩm trong kho
+                  </span>
+                </div>
 
-            {/* Buttons */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-              <button
-                type="button"
-                onClick={onAddToCart}
-                disabled={product.quantityInStock <= 0 || isAddingToCart}
-                className="py-3 px-6 bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm rounded-2xl transition-all shadow-md flex items-center justify-center gap-2 disabled:opacity-50"
-              >
-                <ShoppingBag className="w-4 h-4" />
-                <span>Thêm Vào Giỏ Hàng</span>
-              </button>
+                {/* Buttons */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  <button
+                    type="button"
+                    onClick={onAddToCart}
+                    disabled={product.quantityInStock <= 0 || isAddingToCart}
+                    className="py-3 px-6 bg-white border-2 border-stone-900 hover:bg-stone-900 hover:text-white text-stone-900 font-semibold text-sm rounded-full transition-colors flex items-center justify-center gap-2 disabled:opacity-40"
+                  >
+                    <ShoppingBag className="w-4 h-4" />
+                    <span>Thêm Vào Giỏ</span>
+                  </button>
 
-              <button
-                type="button"
-                onClick={onBuyNow}
-                disabled={product.quantityInStock <= 0 || isAddingToCart}
-                className="py-3 px-6 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-2xl transition-all shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 disabled:opacity-50"
-              >
-                <Sparkles className="w-4 h-4" />
-                <span>Mua Ngay</span>
-              </button>
-            </div>
+                  <button
+                    type="button"
+                    onClick={onBuyNow}
+                    disabled={product.quantityInStock <= 0 || isAddingToCart}
+                    className="py-3 px-6 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-sm rounded-full transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+                  >
+                    <Sparkles className="w-4 h-4" />
+                    <span>Mua Ngay</span>
+                  </button>
+                </div>
               </>
             )}
           </div>
@@ -359,13 +362,13 @@ export const ProductDetailPage: React.FC = () => {
       </div>
 
       {/* Description Section */}
-      <div className="bg-white p-6 sm:p-10 rounded-3xl border border-gray-200/80 shadow-sm space-y-4">
-        <h2 className="text-xl font-bold text-slate-900 border-b pb-3 border-gray-100">
-          Mô Tả & Thông Tin Chi Tiết
+      <div className="bg-stone-50/70 p-6 sm:p-10 rounded-[28px] space-y-4">
+        <h2 className="text-lg font-semibold text-stone-900">
+          Mô tả & thông tin chi tiết
         </h2>
-        <div className="prose prose-slate max-w-none text-sm text-slate-600 leading-relaxed whitespace-pre-line">
+        <div className="prose prose-stone max-w-none text-sm text-stone-600 leading-relaxed whitespace-pre-line">
           {product.description || (
-            <p className="italic text-slate-400">
+            <p className="italic text-stone-400">
               Sản phẩm sinh thái chất lượng cao từ đối tác đạt chuẩn xanh của EcoMart.
             </p>
           )}
@@ -377,32 +380,32 @@ export const ProductDetailPage: React.FC = () => {
 
       {/* Sticky Mobile Add-to-Cart Bar (lg:hidden) */}
       {!isPreview && (
-      <div className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-gray-200 shadow-2xl p-3 flex items-center justify-between gap-3 lg:hidden">
-        <div className="min-w-0 flex-1">
-          <p className="text-[10px] text-slate-400 font-bold uppercase truncate">
-            {product.name}
-          </p>
-          <p className="text-sm font-black text-emerald-600">
-            {formatCurrency(product.sellingPrice)}
-          </p>
-        </div>
+        <div className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-stone-200 shadow-2xl p-3 flex items-center justify-between gap-3 lg:hidden">
+          <div className="min-w-0 flex-1">
+            <p className="text-[10px] text-stone-400 font-medium truncate">
+              {product.name}
+            </p>
+            <p className="text-sm font-bold text-emerald-700">
+              {formatCurrency(product.sellingPrice)}
+            </p>
+          </div>
 
-        <button
-          type="button"
-          onClick={onAddToCart}
-          disabled={product.quantityInStock <= 0 || isAddingToCart}
-          tabIndex={0}
-          aria-label="Thêm vào giỏ hàng"
-          className="flex-1 max-w-[200px] py-2.5 px-4 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-md shadow-emerald-600/20 flex items-center justify-center gap-1.5 transition-all disabled:opacity-50"
-        >
-          {isAddingToCart ? (
-            <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-          ) : (
-            <ShoppingBag className="w-3.5 h-3.5" />
-          )}
-          <span>Thêm Vào Giỏ</span>
-        </button>
-      </div>
+          <button
+            type="button"
+            onClick={onAddToCart}
+            disabled={product.quantityInStock <= 0 || isAddingToCart}
+            tabIndex={0}
+            aria-label="Thêm vào giỏ hàng"
+            className="flex-1 max-w-[200px] py-2.5 px-4 bg-emerald-700 hover:bg-emerald-600 active:bg-emerald-800 text-white font-semibold text-xs rounded-full flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
+          >
+            {isAddingToCart ? (
+              <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <ShoppingBag className="w-3.5 h-3.5" />
+            )}
+            <span>Thêm Vào Giỏ</span>
+          </button>
+        </div>
       )}
     </div>
   );
@@ -468,23 +471,21 @@ const ProductReviewSection: React.FC<ProductReviewSectionProps> = ({ productId }
   };
 
   return (
-    <div className="bg-white p-6 sm:p-10 rounded-3xl border border-gray-200/80 shadow-sm space-y-8">
-      <div className="flex items-center justify-between border-b pb-4 border-gray-100">
-        <div>
-          <h2 className="text-xl font-bold text-slate-900">
-            Đánh Giá & Nhận Xét Từ Khách Hàng
-          </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Nhận xét thực tế từ người mua đã trải nghiệm sản phẩm
-          </p>
-        </div>
+    <div className="bg-white p-6 sm:p-10 rounded-[28px] border border-stone-200 space-y-8">
+      <div>
+        <h2 className="text-lg font-semibold text-stone-900">
+          Đánh giá & nhận xét từ khách hàng
+        </h2>
+        <p className="text-xs text-stone-500 mt-0.5">
+          Nhận xét thực tế từ người mua đã trải nghiệm sản phẩm
+        </p>
       </div>
 
       {/* Rating Overview Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 p-6 bg-slate-50 rounded-2xl border border-slate-100">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 p-6 bg-stone-50 rounded-2xl">
         {/* Left: Big Score */}
-        <div className="flex flex-col items-center justify-center text-center space-y-2 border-b md:border-b-0 md:border-r border-slate-200 pb-4 md:pb-0 md:pr-6">
-          <span className="text-5xl font-black text-slate-900">
+        <div className="flex flex-col items-center justify-center text-center space-y-2 border-b md:border-b-0 md:border-r border-stone-200 pb-4 md:pb-0 md:pr-6">
+          <span className="text-5xl font-bold text-stone-900">
             {avgRating > 0 ? avgRating.toFixed(1) : '0.0'}
           </span>
           <div className="flex items-center gap-1 text-amber-400">
@@ -494,7 +495,7 @@ const ProductReviewSection: React.FC<ProductReviewSectionProps> = ({ productId }
               </span>
             ))}
           </div>
-          <p className="text-xs text-slate-500 font-medium">
+          <p className="text-xs text-stone-500">
             Dựa trên {totalCount} lượt đánh giá
           </p>
         </div>
@@ -511,16 +512,16 @@ const ProductReviewSection: React.FC<ProductReviewSectionProps> = ({ productId }
             const percent = calculatePercent(count);
             return (
               <div key={star} className="flex items-center gap-3 text-xs">
-                <span className="w-12 text-slate-600 font-bold flex items-center gap-1">
+                <span className="w-10 text-stone-600 font-medium flex items-center gap-1">
                   {star} <span className="text-amber-400">★</span>
                 </span>
-                <div className="flex-1 h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                <div className="flex-1 h-2 bg-stone-200 rounded-full overflow-hidden">
                   <div
                     className="h-full bg-amber-400 rounded-full transition-all duration-300"
                     style={{ width: `${percent}%` }}
                   />
                 </div>
-                <span className="w-16 text-right text-slate-400 font-medium">
+                <span className="w-16 text-right text-stone-400">
                   {count} ({percent}%)
                 </span>
               </div>
@@ -530,18 +531,18 @@ const ProductReviewSection: React.FC<ProductReviewSectionProps> = ({ productId }
       </div>
 
       {/* Filter Tabs */}
-      <div className="flex items-center gap-2 flex-wrap border-b border-gray-100 pb-4">
-        <span className="text-xs font-bold text-slate-700 mr-2">Lọc theo:</span>
+      <div className="flex items-center gap-2 flex-wrap border-b border-stone-100 pb-5">
+        <span className="text-xs font-medium text-stone-500 mr-1">Lọc theo</span>
         <button
           type="button"
           onClick={() => {
             setSelectedRating(undefined);
             setPage(1);
           }}
-          className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+          className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
             selectedRating === undefined
-              ? 'bg-slate-900 text-white shadow-sm'
-              : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+              ? 'bg-stone-900 text-white'
+              : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
           }`}
         >
           Tất cả ({totalCount})
@@ -554,13 +555,13 @@ const ProductReviewSection: React.FC<ProductReviewSectionProps> = ({ productId }
               setSelectedRating(r);
               setPage(1);
             }}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+            className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
               selectedRating === r
-                ? 'bg-amber-500 text-white shadow-sm'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                ? 'bg-amber-500 text-white'
+                : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
             }`}
           >
-            {r} Sao
+            {r} sao
           </button>
         ))}
       </div>
@@ -569,30 +570,30 @@ const ProductReviewSection: React.FC<ProductReviewSectionProps> = ({ productId }
       {isLoading ? (
         <div className="space-y-4 py-8">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-24 bg-slate-50 animate-pulse rounded-2xl" />
+            <div key={i} className="h-20 bg-stone-50 animate-pulse rounded-2xl" />
           ))}
         </div>
       ) : reviewsList.length === 0 ? (
-        <div className="text-center py-12 text-slate-400 space-y-2">
+        <div className="text-center py-12 text-stone-400 space-y-2">
           <p className="text-sm font-medium">Chưa có đánh giá nào cho bộ lọc này.</p>
           <p className="text-xs">
             Hãy là người đầu tiên mua và chia sẻ cảm nhận về sản phẩm sinh thái này!
           </p>
         </div>
       ) : (
-        <div className="space-y-4 divide-y divide-gray-100">
+        <div className="space-y-4 divide-y divide-stone-100">
           {reviewsList.map((rev) => (
             <div key={rev.id} className="pt-4 first:pt-0 space-y-2">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-full bg-emerald-100 text-emerald-800 font-extrabold text-xs flex items-center justify-center flex-shrink-0">
+                  <div className="w-8 h-8 rounded-full bg-emerald-100 text-emerald-800 font-semibold text-xs flex items-center justify-center flex-shrink-0">
                     {rev.userFullName ? rev.userFullName.charAt(0).toUpperCase() : 'U'}
                   </div>
                   <div>
-                    <span className="text-xs font-bold text-slate-900">
+                    <span className="text-xs font-semibold text-stone-900">
                       {rev.userFullName || 'Khách hàng EcoMart'}
                     </span>
-                    <p className="text-[10px] text-slate-400">{formatDate(rev.createdAt)}</p>
+                    <p className="text-[10px] text-stone-400">{formatDate(rev.createdAt)}</p>
                   </div>
                 </div>
 
@@ -604,7 +605,7 @@ const ProductReviewSection: React.FC<ProductReviewSectionProps> = ({ productId }
               </div>
 
               {rev.comment && (
-                <p className="text-xs text-slate-700 leading-relaxed pl-10">
+                <p className="text-xs text-stone-600 leading-relaxed pl-10">
                   {rev.comment}
                 </p>
               )}
@@ -621,10 +622,10 @@ const ProductReviewSection: React.FC<ProductReviewSectionProps> = ({ productId }
               key={p}
               type="button"
               onClick={() => setPage(p)}
-              className={`w-8 h-8 rounded-xl text-xs font-bold transition-all ${
+              className={`w-8 h-8 rounded-full text-xs font-medium transition-colors ${
                 page === p
-                  ? 'bg-emerald-600 text-white shadow-sm'
-                  : 'bg-white border border-gray-200 text-slate-600 hover:bg-slate-50'
+                  ? 'bg-emerald-700 text-white'
+                  : 'bg-white border border-stone-200 text-stone-600 hover:bg-stone-50'
               }`}
             >
               {p}
@@ -637,6 +638,3 @@ const ProductReviewSection: React.FC<ProductReviewSectionProps> = ({ productId }
 };
 
 export default ProductDetailPage;
-
-
-

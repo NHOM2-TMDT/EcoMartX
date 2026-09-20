@@ -95,7 +95,6 @@ public class AuthServiceImpl implements AuthService {
         return RegisterResponse.builder()
                 .message("Đăng ký tài khoản thành công. Vui lòng kiểm tra email để lấy mã OTP kích hoạt tài khoản.")
                 .email(normalizedEmail)
-                .otpCode(otpCode)
                 .build();
     }
 
@@ -291,8 +290,7 @@ public class AuthServiceImpl implements AuthService {
         emailService.sendPasswordResetOtp(normalizedEmail, user.getFullName(), resetOtp);
 
         return ForgotPasswordResponse.builder()
-                .message("Yêu cầu đặt lại mật khẩu đã được xử lý. Vui lòng kiểm tra mã OTP gửi về email.")
-                .resetToken(resetOtp)
+                .message("Yêu cầu đặt lại mật khẩu đã được xử lý. Vui lòng kiểm tra mã OTP gửi về email của bạn.")
                 .build();
     }
 

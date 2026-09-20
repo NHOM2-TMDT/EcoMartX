@@ -37,6 +37,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -113,9 +114,9 @@ class AuthServiceTest {
 
         assertThat(response).isNotNull();
         assertThat(response.getEmail()).isEqualTo("test@example.com");
-        assertThat(response.getOtpCode()).hasSize(6);
+        assertThat(response.getOtpCode()).isNull();
         verify(emailVerificationTokenRepository, times(1)).save(any(EmailVerificationToken.class));
-        verify(emailService, times(1)).sendVerificationOtp(eq("test@example.com"), anyString(), anyString());
+        verify(emailService, times(1)).sendVerificationOtp(eq("test@example.com"), anyString(), argThat(otp -> otp != null && otp.length() == 6));
     }
 
     @Test
@@ -308,9 +309,9 @@ class AuthServiceTest {
         ForgotPasswordResponse response = authService.forgotPassword(request);
 
         assertThat(response).isNotNull();
-        assertThat(response.getResetToken()).hasSize(6);
+        assertThat(response.getResetToken()).isNull();
         verify(passwordResetTokenRepository, times(1)).save(any(PasswordResetToken.class));
-        verify(emailService, times(1)).sendPasswordResetOtp(eq("test@example.com"), anyString(), anyString());
+        verify(emailService, times(1)).sendPasswordResetOtp(eq("test@example.com"), anyString(), argThat(otp -> otp != null && otp.length() == 6));
     }
 
     @Test

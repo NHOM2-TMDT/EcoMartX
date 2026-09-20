@@ -355,27 +355,31 @@ export const AdminSettingsPage: React.FC = () => {
 
   return (
     <div className="space-y-8 pb-12">
-      {/* Header */}
-      <div>
-        <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight flex items-center gap-2.5">
-          <div className="p-2.5 bg-emerald-500/10 text-emerald-600 rounded-2xl">
+      {/* Header đồng bộ với Admin Dashboard & Admin User Page */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-3xl border border-gray-100 shadow-sm">
+        <div className="flex items-center gap-3">
+          <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold">
             <Settings className="w-6 h-6" />
           </div>
-          Cấu Hình Hệ Thống & Hộp Thư
-        </h1>
-        <p className="text-xs sm:text-sm text-slate-500 mt-1">
-          Quản lý thông tin liên hệ cửa hàng, bản đồ chỉ đường và xử lý các tin nhắn từ khách hàng.
-        </p>
+          <div>
+            <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+              Cấu Hình Hệ Thống & Hộp Thư
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+              Quản lý thông tin liên hệ cửa hàng, bản đồ chỉ đường và xử lý các tin nhắn từ khách hàng
+            </p>
+          </div>
+        </div>
       </div>
 
       {/* Tabs Control */}
-      <div className="flex gap-2 p-1.5 bg-slate-200/70 rounded-2xl max-w-md">
+      <div className="inline-flex gap-2 p-1.5 bg-slate-200/70 rounded-2xl max-w-md">
         <button
           type="button"
           onClick={() => setActiveTab('store')}
           tabIndex={0}
           aria-label="Chuyển tab Cài đặt cửa hàng"
-          className={`flex-1 py-2.5 px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 ${
+          className={`py-2.5 px-5 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 ${
             activeTab === 'store'
               ? 'bg-white text-slate-900 shadow-sm'
               : 'text-slate-600 hover:text-slate-900'
@@ -390,7 +394,7 @@ export const AdminSettingsPage: React.FC = () => {
           onClick={() => setActiveTab('messages')}
           tabIndex={0}
           aria-label="Chuyển tab Tin nhắn liên hệ"
-          className={`flex-1 py-2.5 px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 ${
+          className={`py-2.5 px-5 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 ${
             activeTab === 'messages'
               ? 'bg-white text-slate-900 shadow-sm'
               : 'text-slate-600 hover:text-slate-900'
@@ -403,169 +407,268 @@ export const AdminSettingsPage: React.FC = () => {
 
       {/* TAB 1: STORE SETTINGS FORM */}
       {activeTab === 'store' && (
-        <div className="bg-white rounded-3xl p-6 sm:p-8 border border-gray-100 shadow-sm max-w-4xl space-y-6">
-          <div className="border-b border-gray-100 pb-4">
-            <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-              <Store className="w-5 h-5 text-emerald-600" />
-              Thông Tin Cửa Hàng & Hotline
-            </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Thông tin này sẽ được hiển thị công khai ở chân trang (Footer) và trang Liên hệ của khách hàng.
-            </p>
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+          {/* CỘT 1 (Toàn màn hình trên Mobile/Tablet, 7 cols trên PC/Laptop): Form Cài Đặt */}
+          <div className="xl:col-span-7 bg-white rounded-3xl p-6 sm:p-8 border border-gray-100 shadow-sm space-y-6">
+            <div className="border-b border-gray-100 pb-4">
+              <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                <Store className="w-5 h-5 text-emerald-600" />
+                Thông Tin Cửa Hàng & Hotline
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Thông tin này sẽ được hiển thị công khai ở chân trang (Footer) và trang Liên hệ của khách hàng.
+              </p>
+            </div>
+
+            {loadingSettings ? (
+              <div className="space-y-4 animate-pulse">
+                <div className="h-12 bg-slate-100 rounded-2xl" />
+                <div className="h-12 bg-slate-100 rounded-2xl" />
+                <div className="h-12 bg-slate-100 rounded-2xl" />
+              </div>
+            ) : (
+              <form onSubmit={handleSaveSettings} className="space-y-5">
+                {/* Phone & Email Grid */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                  <div>
+                    <label
+                      htmlFor="setting-phone"
+                      className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
+                    >
+                      Số điện thoại hotline
+                    </label>
+                    <div className="relative">
+                      <Phone className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
+                      <input
+                        id="setting-phone"
+                        type="text"
+                        value={settingsForm.storePhone || ''}
+                        onChange={(e) =>
+                          setSettingsForm((prev) => ({ ...prev, storePhone: e.target.value }))
+                        }
+                        placeholder="0987 654 321"
+                        tabIndex={0}
+                        aria-label="Số điện thoại hotline cửa hàng"
+                        className="w-full pl-11 pr-4 py-3 rounded-2xl border border-gray-200 text-sm font-medium outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="setting-email"
+                      className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
+                    >
+                      Email hỗ trợ cửa hàng
+                    </label>
+                    <div className="relative">
+                      <Mail className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
+                      <input
+                        id="setting-email"
+                        type="email"
+                        value={settingsForm.storeEmail || ''}
+                        onChange={(e) =>
+                          setSettingsForm((prev) => ({ ...prev, storeEmail: e.target.value }))
+                        }
+                        placeholder="support@ecomart.vn"
+                        tabIndex={0}
+                        aria-label="Email hỗ trợ cửa hàng"
+                        className="w-full pl-11 pr-4 py-3 rounded-2xl border border-gray-200 text-sm font-medium outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Address */}
+                <div>
+                  <label
+                    htmlFor="setting-address"
+                    className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
+                  >
+                    Địa chỉ văn phòng / Cửa hàng chính
+                  </label>
+                  <div className="relative">
+                    <MapPin className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
+                    <input
+                      id="setting-address"
+                      type="text"
+                      value={settingsForm.storeAddress || ''}
+                      onChange={(e) =>
+                        setSettingsForm((prev) => ({ ...prev, storeAddress: e.target.value }))
+                      }
+                      placeholder="123 Đường Sinh Thái, Phường Bến Nghé, Quận 1, TP. Hồ Chí Minh"
+                      tabIndex={0}
+                      aria-label="Địa chỉ văn phòng"
+                      className="w-full pl-11 pr-4 py-3 rounded-2xl border border-gray-200 text-sm font-medium outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
+                    />
+                  </div>
+                </div>
+
+                {/* Map Embed URL */}
+                <div>
+                  <div className="flex justify-between items-center mb-1.5">
+                    <label
+                      htmlFor="setting-map"
+                      className="text-xs font-bold text-slate-700 uppercase tracking-wider"
+                    >
+                      Đường dẫn nhúng Google Maps (iframe src)
+                    </label>
+                    <span className="text-[11px] text-slate-400 hidden sm:inline">
+                      Lấy từ Google Maps &gt; Chia sẻ &gt; Nhúng bản đồ
+                    </span>
+                  </div>
+                  <input
+                    id="setting-map"
+                    type="text"
+                    value={settingsForm.mapEmbedUrl || ''}
+                    onChange={(e) =>
+                      setSettingsForm((prev) => ({ ...prev, mapEmbedUrl: e.target.value }))
+                    }
+                    placeholder="https://www.google.com/maps/embed?pb=..."
+                    tabIndex={0}
+                    aria-label="Đường dẫn nhúng Google Maps"
+                    className="w-full px-4 py-3 rounded-2xl border border-gray-200 font-mono text-xs text-slate-800 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
+                  />
+                  <p className="text-[11px] text-slate-400 mt-1 sm:hidden">
+                    Lấy từ Google Maps &gt; Chia sẻ &gt; Nhúng bản đồ &gt; copy src
+                  </p>
+                </div>
+
+                {/* Map Preview dành riêng cho Mobile & Tablet (< xl): Giữ nguyên vị trí ban đầu */}
+                {settingsForm.mapEmbedUrl && (
+                  <div className="space-y-2 pt-2 xl:hidden">
+                    <div className="text-xs font-bold text-slate-700 uppercase tracking-wider">
+                      Xem Trước Bản Đồ Nhúng
+                    </div>
+                    <div className="overflow-hidden rounded-2xl border border-gray-200 shadow-inner">
+                      <iframe
+                        src={settingsForm.mapEmbedUrl}
+                        title="Xem trước bản đồ di động"
+                        className="w-full h-[220px] border-0"
+                        loading="lazy"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {/* Submit Button */}
+                <div className="pt-4 border-t border-gray-100 flex justify-end">
+                  <button
+                    type="submit"
+                    disabled={savingSettings}
+                    tabIndex={0}
+                    aria-label="Lưu thay đổi cài đặt cửa hàng"
+                    className="inline-flex items-center gap-2 px-8 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition-all shadow-md shadow-emerald-600/20 disabled:opacity-50 cursor-pointer"
+                  >
+                    {savingSettings ? (
+                      <>
+                        <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                        <span>Đang lưu...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Save className="w-4 h-4" />
+                        <span>Lưu Cài Đặt</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
 
-          {loadingSettings ? (
-            <div className="space-y-4 animate-pulse">
-              <div className="h-12 bg-slate-100 rounded-2xl" />
-              <div className="h-12 bg-slate-100 rounded-2xl" />
-              <div className="h-12 bg-slate-100 rounded-2xl" />
-            </div>
-          ) : (
-            <form onSubmit={handleSaveSettings} className="space-y-5">
-              {/* Phone & Email Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          {/* CỘT 2 (Chỉ hiển thị trên PC / Laptop >= xl: 5 cols): Bản Đồ Lớn & Live Preview Chân Trang */}
+          <div className="hidden xl:block xl:col-span-5 space-y-6">
+            {/* Khung bản đồ trực tiếp */}
+            <div className="bg-white rounded-3xl p-6 sm:p-7 border border-gray-100 shadow-sm space-y-4">
+              <div className="border-b border-gray-100 pb-3 flex items-center justify-between">
                 <div>
-                  <label
-                    htmlFor="setting-phone"
-                    className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
-                  >
-                    Số điện thoại hotline
-                  </label>
-                  <div className="relative">
-                    <Phone className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
-                    <input
-                      id="setting-phone"
-                      type="text"
-                      value={settingsForm.storePhone || ''}
-                      onChange={(e) =>
-                        setSettingsForm((prev) => ({ ...prev, storePhone: e.target.value }))
-                      }
-                      placeholder="0987 654 321"
-                      tabIndex={0}
-                      aria-label="Số điện thoại hotline cửa hàng"
-                      className="w-full pl-11 pr-4 py-3 rounded-2xl border border-gray-200 text-sm font-medium outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
-                    />
-                  </div>
+                  <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                    <MapPin className="w-4 h-4 text-emerald-600" />
+                    Bản Đồ Chỉ Đường Trực Tiếp
+                  </h3>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    Xem trước bản đồ khách hàng sẽ thấy tại trang Liên Hệ
+                  </p>
                 </div>
-
-                <div>
-                  <label
-                    htmlFor="setting-email"
-                    className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
-                  >
-                    Email hỗ trợ cửa hàng
-                  </label>
-                  <div className="relative">
-                    <Mail className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
-                    <input
-                      id="setting-email"
-                      type="email"
-                      value={settingsForm.storeEmail || ''}
-                      onChange={(e) =>
-                        setSettingsForm((prev) => ({ ...prev, storeEmail: e.target.value }))
-                      }
-                      placeholder="support@ecomart.vn"
-                      tabIndex={0}
-                      aria-label="Email hỗ trợ cửa hàng"
-                      className="w-full pl-11 pr-4 py-3 rounded-2xl border border-gray-200 text-sm font-medium outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
-                    />
-                  </div>
-                </div>
+                {settingsForm.mapEmbedUrl && (
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    Đã cấu hình
+                  </span>
+                )}
               </div>
 
-              {/* Address */}
-              <div>
-                <label
-                  htmlFor="setting-address"
-                  className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
-                >
-                  Địa chỉ văn phòng / Cửa hàng chính
-                </label>
-                <div className="relative">
-                  <MapPin className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
-                  <input
-                    id="setting-address"
-                    type="text"
-                    value={settingsForm.storeAddress || ''}
-                    onChange={(e) =>
-                      setSettingsForm((prev) => ({ ...prev, storeAddress: e.target.value }))
-                    }
-                    placeholder="123 Đường Sinh Thái, Phường Bến Nghé, Quận 1, TP. Hồ Chí Minh"
-                    tabIndex={0}
-                    aria-label="Địa chỉ văn phòng"
-                    className="w-full pl-11 pr-4 py-3 rounded-2xl border border-gray-200 text-sm font-medium outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
+              {settingsForm.mapEmbedUrl ? (
+                <div className="overflow-hidden rounded-2xl border border-gray-200 shadow-inner bg-slate-50">
+                  <iframe
+                    src={settingsForm.mapEmbedUrl}
+                    title="Xem trước bản đồ máy tính"
+                    className="w-full h-[250px] sm:h-[270px] border-0"
+                    loading="lazy"
                   />
                 </div>
-              </div>
-
-              {/* Map Embed URL */}
-              <div>
-                <div className="flex justify-between items-center mb-1.5">
-                  <label
-                    htmlFor="setting-map"
-                    className="text-xs font-bold text-slate-700 uppercase tracking-wider"
-                  >
-                    Đường dẫn nhúng Google Maps (iframe src)
-                  </label>
-                  <span className="text-[11px] text-slate-400">
-                    Lấy từ Google Maps &gt; Chia sẻ &gt; Nhúng bản đồ &gt; copy thuộc tính src
-                  </span>
-                </div>
-                <input
-                  id="setting-map"
-                  type="text"
-                  value={settingsForm.mapEmbedUrl || ''}
-                  onChange={(e) =>
-                    setSettingsForm((prev) => ({ ...prev, mapEmbedUrl: e.target.value }))
-                  }
-                  placeholder="https://www.google.com/maps/embed?pb=..."
-                  tabIndex={0}
-                  aria-label="Đường dẫn nhúng Google Maps"
-                  className="w-full px-4 py-3 rounded-2xl border border-gray-200 font-mono text-xs text-slate-800 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
-                />
-              </div>
-
-              {/* Map Preview */}
-              {settingsForm.mapEmbedUrl && (
-                <div className="space-y-2 pt-2">
-                  <div className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                    Xem Trước Bản Đồ Nhúng
-                  </div>
-                  <div className="overflow-hidden rounded-2xl border border-gray-200 shadow-inner">
-                    <iframe
-                      src={settingsForm.mapEmbedUrl}
-                      title="Xem trước bản đồ"
-                      className="w-full h-[220px] border-0"
-                      loading="lazy"
-                    />
-                  </div>
+              ) : (
+                <div className="h-[200px] rounded-2xl border-2 border-dashed border-gray-200 bg-slate-50 flex flex-col items-center justify-center p-6 text-center text-slate-400">
+                  <MapPin className="w-8 h-8 text-slate-300 mb-2" />
+                  <p className="text-xs font-semibold text-slate-600">Chưa có liên kết bản đồ</p>
+                  <p className="text-[11px] text-slate-400 mt-0.5">
+                    Dán URL nhúng Google Maps ở khung bên cạnh để xem trước
+                  </p>
                 </div>
               )}
+            </div>
 
-              {/* Submit Button */}
-              <div className="pt-4 border-t border-gray-100 flex justify-end">
-                <button
-                  type="submit"
-                  disabled={savingSettings}
-                  tabIndex={0}
-                  aria-label="Lưu thay đổi cài đặt cửa hàng"
-                  className="inline-flex items-center gap-2 px-8 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition-all shadow-md shadow-emerald-600/20 disabled:opacity-50"
-                >
-                  {savingSettings ? (
-                    <>
-                      <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                      <span>Đang lưu...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Save className="w-4 h-4" />
-                      <span>Lưu Cài Đặt</span>
-                    </>
-                  )}
-                </button>
+            {/* Live Storefront Footer Preview Card */}
+            <div className="bg-gradient-to-br from-emerald-900 via-emerald-950 to-slate-900 text-white rounded-3xl p-6 sm:p-7 shadow-lg border border-emerald-800/40 space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-emerald-800/50">
+                <span className="text-xs font-bold text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
+                  <Store className="w-3.5 h-3.5" />
+                  Hiển Thị Tại Footer Khách Hàng
+                </span>
+                <span className="text-[10px] bg-emerald-500/20 text-emerald-300 px-2.5 py-0.5 rounded-full border border-emerald-500/30 font-bold">
+                  Live Preview
+                </span>
               </div>
-            </form>
-          )}
+
+              <div className="space-y-3.5 text-xs">
+                <div className="flex items-start gap-3">
+                  <div className="p-2 rounded-xl bg-emerald-800/50 text-emerald-300 flex-shrink-0">
+                    <Phone className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <div className="text-emerald-400/80 text-[10px] uppercase font-bold tracking-wider">Hotline hỗ trợ</div>
+                    <div className="text-sm font-bold text-white mt-0.5">
+                      {settingsForm.storePhone || 'Chưa thiết lập số điện thoại'}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3">
+                  <div className="p-2 rounded-xl bg-teal-800/50 text-teal-300 flex-shrink-0">
+                    <Mail className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-emerald-400/80 text-[10px] uppercase font-bold tracking-wider">Email chăm sóc</div>
+                    <div className="text-sm font-bold text-white truncate mt-0.5">
+                      {settingsForm.storeEmail || 'Chưa thiết lập email'}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3">
+                  <div className="p-2 rounded-xl bg-amber-800/50 text-amber-300 flex-shrink-0">
+                    <MapPin className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <div className="text-emerald-400/80 text-[10px] uppercase font-bold tracking-wider">Địa chỉ văn phòng</div>
+                    <div className="text-xs text-slate-200 leading-relaxed mt-0.5">
+                      {settingsForm.storeAddress || 'Chưa thiết lập địa chỉ'}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       )}
 
